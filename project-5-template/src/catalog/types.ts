@@ -111,6 +111,8 @@ export interface Subclass {
   id: string
   name: string
   description: string
+  /** The id of the content pack it came from; left out for the SRD's own. */
+  source?: string
   features: ClassFeature[]
   /** Hit Point maximum bonus: `base` when the subclass is gained, then `perLevelAfter` for each class level after that. */
   hitPointBonus?: { base: number; perLevelAfter: number }

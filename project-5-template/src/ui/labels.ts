@@ -43,6 +43,7 @@ export function describePack(pack: ContentPack): string {
     pack.species.length > 0 && `${pack.species.length} species`,
     pack.backgrounds.length > 0 && plural(pack.backgrounds.length, 'background'),
     pack.spells.length > 0 && plural(pack.spells.length, 'spell'),
+    pack.subclasses.length > 0 && `${pack.subclasses.length} ${pack.subclasses.length === 1 ? 'subclass' : 'subclasses'}`,
   ]
   return parts.filter(Boolean).join(', ')
 }

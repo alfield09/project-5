@@ -1,9 +1,9 @@
-// Content packs: a JSON file of custom species, backgrounds and spells that a player loads into the builder.
+// Content packs: a JSON file of custom species, backgrounds, spells and subclasses that a player loads into the builder.
 // Anyone can write or edit a pack, so a pack file is untrusted input. It is size-limited, every entry is copied field by
 // field (unknown fields never reach the catalog) and checked with the same validators as the SRD data, and every id is
 // prefixed with the pack's id so a pack can never replace an SRD entry or another pack's entry.
-import type { Background, Catalog, SourceRecord, Species, Spell } from './types'
-import { validateCatalog } from './validate'
+import type { Background, Catalog, SourceRecord, Species, Spell, Subclass } from './types'
+import { subclassProblems, validateCatalog } from './validate'
 
 export const PACK_APP = 'sheetforge'
 export const PACK_KIND = 'content-pack'
@@ -15,6 +15,12 @@ const MAX_ENTRY_CHARACTERS = 30_000 // a long spell is a few thousand characters
 const PACK_ID = /^[a-z0-9][a-z0-9-]{0,39}$/
 const ENTRY_ID = /^[a-z0-9][a-z0-9-]{0,59}$/
 
+/** A subclass a pack adds, and the id of the class it is added to. */
+export interface PackSubclass {
+  classId: string
+  subclass: Subclass
+}
+
 /** A pack that loaded: its credit, its entries (with ids already prefixed), and the file text so it can be downloaded again. */
 export interface ContentPack {
   id: string
@@ -23,6 +29,7 @@ export interface ContentPack {
   species: Species[]
   backgrounds: Background[]
   spells: Spell[]
+  subclasses: PackSubclass[]
   text: string
 }
 
@@ -73,6 +80,17 @@ const pickSpell = (raw: Raw): Raw =>
     components: raw.components,
     duration: raw.duration,
     description: raw.description,
+  })
+
+const pickSubclass = (raw: Raw): Raw =>
+  compact({
+    name: raw.name,
+    description: raw.description,
+    features: Array.isArray(raw.features) ? raw.features.map((feature) => (isRecord(feature) ? { level: feature.level, name: feature.name, text: feature.text } : feature)) : raw.features,
+    hitPointBonus: isRecord(raw.hitPointBonus) ? { base: raw.hitPointBonus.base, perLevelAfter: raw.hitPointBonus.perLevelAfter } : raw.hitPointBonus,
+    unarmoredDefense: isRecord(raw.unarmoredDefense) ? { ability: raw.unarmoredDefense.ability, shieldAllowed: raw.unarmoredDefense.shieldAllowed } : raw.unarmoredDefense,
+    bonusSkills: isRecord(raw.bonusSkills) ? { count: raw.bonusSkills.count } : raw.bonusSkills,
+    alwaysPrepared: Array.isArray(raw.alwaysPrepared) ? raw.alwaysPrepared.map((row) => (isRecord(row) ? { level: row.level, spells: row.spells } : row)) : raw.alwaysPrepared,
   })
 
 const KINDS = [
@@ -132,7 +150,7 @@ export function parsePack(text: string, builtIn: Catalog): PackResult {
 
   const messages: string[] = []
   for (const key of Object.keys(data)) {
-    if (!['app', 'kind', 'version', 'pack', 'species', 'backgrounds', 'spells'].includes(key)) {
+    if (!['app', 'kind', 'version', 'pack', 'species', 'backgrounds', 'spells', 'subclasses'].includes(key)) {
       messages.push(`"${key}" is not supported in a content pack yet and was ignored`)
     }
   }
@@ -168,6 +186,49 @@ export function parsePack(text: string, builtIn: Catalog): PackResult {
   const checked = validateCatalog({ sources: [source], species: prepared.species, backgrounds: prepared.backgrounds, classes: [], armor: [], spells: prepared.spells, tools: [], invocations: [] })
   messages.push(...checked.messages)
 
+  // ---- Subclasses: each says which class it is added to, and may name spells (this pack's by id, or the SRD's) ----
+  const subclasses: PackSubclass[] = []
+  const rawSubclasses = data.subclasses
+  if (rawSubclasses !== undefined) {
+    if (!Array.isArray(rawSubclasses)) return fail('"subclasses" must be a list')
+    if (total + rawSubclasses.length > MAX_PACK_ENTRIES) return fail(`the pack has more than ${MAX_PACK_ENTRIES} entries`)
+
+    const packSpellIds = new Map(checked.catalog.spells.map((spell) => [spell.id.slice(id.length + 1), spell.id])) // local id -> prefixed id
+    const seen = new Set<string>()
+    rawSubclasses.forEach((raw, index) => {
+      const label = `subclass #${index + 1}`
+      if (!isRecord(raw)) return void messages.push(`${label}: skipped, the entry is not an object`)
+      if (typeof raw.id !== 'string' || !ENTRY_ID.test(raw.id)) {
+        return void messages.push(`${label}: skipped, its id may use only lowercase letters, digits and dashes (at most 60 characters)`)
+      }
+      const localId = raw.id
+      const classEntry = builtIn.classes.find((entry) => entry.id === raw.class)
+      if (classEntry === undefined) return void messages.push(`subclass ${localId}: skipped, "class" must be one of ${classIds.join(', ')}`)
+      if (seen.has(localId)) return void messages.push(`subclass ${localId}: skipped, id is used by an earlier subclass`)
+
+      const picked = pickSubclass(raw)
+      const problems = subclassProblems({ ...picked, id: localId }, `subclass ${localId}`, classEntry.subclassLevel)
+      if (problems.length > 0) return void messages.push(`subclass ${localId}: skipped. ${problems.join('; ')}`)
+
+      // Spell ids: a spell in this pack (by the id written in the pack), otherwise an SRD spell. Anything else is refused.
+      const unknown: string[] = []
+      const alwaysPrepared = (picked.alwaysPrepared as { level: number; spells: string[] }[] | undefined)?.map((row) => ({
+        level: row.level,
+        spells: row.spells.map((spellId) => {
+          const resolved = packSpellIds.get(spellId) ?? builtIn.spells.find((spell) => spell.id === spellId)?.id
+          if (resolved === undefined) unknown.push(spellId)
+          return resolved ?? spellId
+        }),
+      }))
+      if (unknown.length > 0) return void messages.push(`subclass ${localId}: skipped, no spell with the id ${unknown.map((name) => `"${name}"`).join(', ')} (use the id of an SRD spell or of a spell in this pack)`)
+
+      const subclass = { ...picked, ...(alwaysPrepared === undefined ? {} : { alwaysPrepared }), id: `${id}/${localId}`, source: id } as unknown as Subclass
+      if (JSON.stringify(subclass).length > MAX_ENTRY_CHARACTERS) return void messages.push(`subclass ${localId}: skipped, the entry is too long`)
+      seen.add(localId)
+      subclasses.push({ classId: classEntry.id, subclass })
+    })
+  }
+
   const pack: ContentPack = {
     id,
     ...(details.author === undefined ? {} : { author: details.author as string }),
@@ -175,16 +236,27 @@ export function parsePack(text: string, builtIn: Catalog): PackResult {
     species: checked.catalog.species,
     backgrounds: checked.catalog.backgrounds,
     spells: checked.catalog.spells,
+    subclasses,
     text,
   }
-  if (pack.species.length + pack.backgrounds.length + pack.spells.length === 0) return fail('the pack has no usable entries', messages)
+  if (pack.species.length + pack.backgrounds.length + pack.spells.length + pack.subclasses.length === 0) return fail('the pack has no usable entries', messages)
   return { ok: true, pack, messages }
 }
 
 /** The built-in catalog with the packs' entries and credits added after it. */
 export function mergeCatalog(builtIn: Catalog, packs: ContentPack[]): Catalog {
+  // A class that a pack adds a subclass to is copied with the subclass after its own; the other classes are left as they are.
+  const added = packs.flatMap((pack) => pack.subclasses)
+  const classes =
+    added.length === 0
+      ? builtIn.classes
+      : builtIn.classes.map((entry) => {
+          const extra = added.filter((item) => item.classId === entry.id).map((item) => item.subclass)
+          return extra.length === 0 ? entry : { ...entry, subclasses: [...(entry.subclasses ?? []), ...extra] }
+        })
   return {
     ...builtIn,
+    classes,
     sources: [...builtIn.sources, ...packs.map((pack) => pack.source)],
     species: [...builtIn.species, ...packs.flatMap((pack) => pack.species)],
     backgrounds: [...builtIn.backgrounds, ...packs.flatMap((pack) => pack.backgrounds)],

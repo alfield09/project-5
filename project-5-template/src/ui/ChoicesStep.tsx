@@ -6,7 +6,7 @@ import type { AbilityImprovement, Character } from '../engine/character'
 import { improvementLevels, invocationLimit } from '../engine/classLevels'
 import { activeSubclass, baseProficientSkillNames, proficientSkillNames } from '../engine/classOptions'
 import { SKILL_NAMES } from '../engine/skills'
-import { ABILITY_NAMES } from './labels'
+import { ABILITY_NAMES, entryLabel } from './labels'
 
 interface Props {
   character: Character
@@ -160,7 +160,7 @@ export default function ChoicesStep({ character, onChange }: Props) {
               <div key={option.id}>
                 <label className="choice">
                   <input type="radio" name="subclass" checked={character.subclassId === option.id} onChange={() => onChange({ subclassId: option.id })} />
-                  {option.name}
+                  {option.source === undefined ? option.name : entryLabel({ name: option.name, source: option.source }, catalog)}
                 </label>
                 <p className="option-text">{tagline}</p>
                 <details>

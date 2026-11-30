@@ -67,7 +67,7 @@ describe('the example pack', () => {
 
     await loadPack(user)
 
-    expect((await screen.findByText(/Loaded the pack "Example Pack": 1 species, 1 background, 1 spell\./)).textContent).toBeTruthy()
+    expect((await screen.findByText(/Loaded the pack "Example Pack": 1 species, 1 background, 1 spell, 1 subclass\./)).textContent).toBeTruthy()
     const list = within(loadedPacks() as HTMLElement)
     expect(list.getByText('Example Pack')).toBeTruthy()
     expect(list.getByText(/by Your name/)).toBeTruthy()

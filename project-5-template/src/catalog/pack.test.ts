@@ -35,6 +35,7 @@ describe('the example pack', () => {
     expect(result.ok).toBe(true)
     if (!result.ok) return
     expect(result.messages).toEqual([])
+    expect(result.pack.subclasses.map((item) => [item.classId, item.subclass.id])).toEqual([['cleric', 'example-pack/lantern-domain']])
     expect(result.pack.species.map((entry) => entry.id)).toEqual(['example-pack/glimmerfolk'])
     expect(result.pack.backgrounds.map((entry) => entry.id)).toEqual(['example-pack/lamplighter'])
     expect(result.pack.spells.map((entry) => entry.id)).toEqual(['example-pack/lantern-burst'])
@@ -61,7 +62,8 @@ describe('adding packs to the catalog', () => {
     expect(merged.spells).toHaveLength(catalog.spells.length + 1)
     expect(merged.species.slice(0, catalog.species.length)).toEqual(catalog.species)
     expect(merged.species.at(-1)?.name).toBe('Glimmerfolk')
-    expect(merged.classes).toBe(catalog.classes)
+    // The only class that changes is the one the pack's subclass is added to; every other class is the same object.
+    for (const entry of merged.classes.filter((candidate) => candidate.id !== 'cleric')) expect(entry).toBe(catalog.classes.find((original) => original.id === entry.id))
   })
 
   test("the pack's credit is added to the sources, after the SRD's", () => {
@@ -161,7 +163,8 @@ describe('a file that is not a usable pack is refused, and the reason says why',
   test('more than 500 entries are refused', () => {
     const spells = Array.from({ length: MAX_PACK_ENTRIES + 1 }, (_, index) => ({ ...EXAMPLE_PACK.spells[0], id: `spell-${index}` }))
     expect(refusal((p) => void (p.spells = spells))).toBe(`the pack has more than ${MAX_PACK_ENTRIES} entries`)
-    expect(loaded((p) => void (p.spells = spells.slice(0, MAX_PACK_ENTRIES - 2))).pack.spells).toHaveLength(MAX_PACK_ENTRIES - 2)
+    // The example's species, background and subclass take 3 places, so this is exactly the limit.
+    expect(loaded((p) => void (p.spells = spells.slice(0, MAX_PACK_ENTRIES - 3))).pack.spells).toHaveLength(MAX_PACK_ENTRIES - 3)
   })
 })
 
@@ -239,9 +242,13 @@ describe('bad entries are skipped and named, and the rest of the pack still load
   })
 
   test('kinds of content a pack cannot hold yet are ignored with a message', () => {
-    const result = loaded((p) => void (p.classes = [{ id: 'artificer' }]))
-    expect(result.messages).toEqual(['"classes" is not supported in a content pack yet and was ignored'])
-    expect(mergeCatalog(catalog, [result.pack]).classes).toBe(catalog.classes)
+    const result = loaded((p) => {
+      p.classes = [{ id: 'artificer' }]
+      p.armor = [{ id: 'cloth' }]
+    })
+    expect(result.messages).toEqual(['"classes" is not supported in a content pack yet and was ignored', '"armor" is not supported in a content pack yet and was ignored'])
+    expect(mergeCatalog(catalog, [result.pack]).classes.map((entry) => entry.id)).toEqual(catalog.classes.map((entry) => entry.id)) // no new class
+    expect(mergeCatalog(catalog, [result.pack]).armor).toBe(catalog.armor)
   })
 })
 
