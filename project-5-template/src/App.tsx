@@ -1,17 +1,22 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { flushSync } from 'react-dom'
-import { catalog } from './catalog/load'
+import { CatalogContext } from './catalog/catalogContext'
+import { catalog as builtInCatalog } from './catalog/load'
+import { addPack, mergeCatalog, removePack, type ContentPack } from './catalog/pack'
+import type { Catalog } from './catalog/types'
 import { MAX_NAME_LENGTH, type Character } from './engine/character'
 import { MAX_LEVEL } from './engine/classLevels'
 import { addToHistory, rollCheck, type RandomSource, type RollMode, type RollResult } from './engine/dice'
 import { reconcileCharacter } from './engine/reconcile'
 import { browserStorage, loadCharacter, saveCharacter, type StorageLike } from './storage/characterStorage'
+import { loadPacks, savePacks } from './storage/packStorage'
 import AbilityScoreStep from './ui/AbilityScoreStep'
 import Attribution from './ui/Attribution'
 import CatalogStep from './ui/CatalogStep'
 import ChoicesStep from './ui/ChoicesStep'
 import { browserDownload, type DownloadFile } from './ui/download'
 import FilePanel from './ui/FilePanel'
+import PackPanel from './ui/PackPanel'
 import RollPanel from './ui/RollPanel'
 import SheetPanel from './ui/SheetPanel'
 import SpellsStep from './ui/SpellsStep'
@@ -41,7 +46,7 @@ interface Start {
 }
 
 /** The character to start with: the saved one if there is a usable one, otherwise a new one. */
-function startFrom(storage: StorageLike | undefined): Start {
+function startFrom(storage: StorageLike | undefined, catalog: Catalog): Start {
   const loaded = loadCharacter(storage)
 
   if (loaded.status === 'loaded') {
@@ -81,7 +86,11 @@ export default function App({
   download?: DownloadFile
 }) {
   const [storage] = useState<StorageLike | undefined>(() => (storageProp === undefined ? browserStorage() : (storageProp ?? undefined)))
-  const [start] = useState<Start>(() => startFrom(storage))
+  const [loadedPacks] = useState(() => loadPacks(storage, builtInCatalog)) // the packs saved in this browser, read once
+  const [packs, setPacks] = useState<ContentPack[]>(loadedPacks.packs)
+  const [packProblem, setPackProblem] = useState<string | undefined>(undefined) // why the packs could not be saved, if so
+  const catalog = useMemo(() => mergeCatalog(builtInCatalog, packs), [packs]) // the SRD plus the packs; every screen reads this
+  const [start] = useState<Start>(() => startFrom(storage, mergeCatalog(builtInCatalog, loadedPacks.packs)))
 
   const [character, setCharacter] = useState<Character>(start.character)
   const [cleared, setCleared] = useState<Cleared | undefined>(start.cleared)
@@ -113,6 +122,20 @@ export default function App({
     setSaveStatus(saved.ok ? { kind: 'saved' } : { kind: 'not-saved', reason: saved.reason })
   }
 
+  /** Add, replace or remove a pack: save the packs, then tidy the character against the new catalog like any other edit. */
+  function changePacks(next: ContentPack[], heading: string) {
+    setPacks(next)
+    const savedPacks = savePacks(storage, next)
+    setPackProblem(savedPacks.ok ? undefined : savedPacks.reason)
+
+    const result = reconcileCharacter(character, mergeCatalog(builtInCatalog, next))
+    if (result.removed.length === 0) return
+    setCharacter(result.character)
+    setCleared({ heading, items: result.removed })
+    const saved = saveCharacter(storage, result.character)
+    setSaveStatus(saved.ok ? { kind: 'saved' } : { kind: 'not-saved', reason: saved.reason })
+  }
+
   /** Use a character loaded from a file: tidy it like any edit, show what was cleared, and save it. */
   function replaceCharacter(loaded: Character) {
     const result = reconcileCharacter(loaded, catalog)
@@ -127,7 +150,7 @@ export default function App({
     setRollMode('normal') // advantage and disadvantage apply to one roll only
   }
 
-  return (
+  const page = (
     <main>
       <h1>Sheetforge</h1>
       <p>Free D&amp;D character builder.</p>
@@ -137,6 +160,13 @@ export default function App({
           {start.notice && (
             <div role="alert" className="notice">
               <p>{start.notice}</p>
+            </div>
+          )}
+          {loadedPacks.messages.length > 0 && (
+            <div role="alert" className="notice">
+              {loadedPacks.messages.map((message) => (
+                <p key={message}>{message}</p>
+              ))}
             </div>
           )}
           {cleared && (
@@ -192,6 +222,13 @@ export default function App({
           <ChoicesStep character={character} onChange={change} />
           <SpellsStep character={character} onChange={change} />
           <FilePanel character={character} onReplace={replaceCharacter} download={download} />
+          <PackPanel
+            packs={packs}
+            onAdd={(pack) => changePacks(addPack(packs, pack), 'Cleared because the pack was replaced:')}
+            onRemove={(id) => changePacks(removePack(packs, id), 'Cleared because the pack was removed:')}
+            download={download}
+            storageProblem={packProblem}
+          />
         </div>
 
         <div className="sheet-pane">
@@ -220,4 +257,5 @@ export default function App({
       <Attribution />
     </main>
   )
+  return <CatalogContext.Provider value={catalog}>{page}</CatalogContext.Provider>
 }

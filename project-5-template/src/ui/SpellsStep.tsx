@@ -1,7 +1,7 @@
 // Builder step: pick spells from the class's list. Cantrips and level 1 spells share one list,
 // but each kind has its own limit (spec.md, Behavior item 1). A Wizard first fills a spellbook, then prepares from it.
 // Display and input only: the rules are in engine/spells.ts.
-import { catalog } from '../catalog/load'
+import { useCatalog } from '../catalog/catalogContext'
 import type { Spell } from '../catalog/types'
 import type { Character } from '../engine/character'
 import { chosenOrder } from '../engine/classOptions'
@@ -34,6 +34,7 @@ function SpellRow({ spell, checked, disabled, onToggle }: { spell: Spell; checke
 }
 
 export default function SpellsStep({ character, onChange }: Props) {
+  const catalog = useCatalog()
   const classEntry = catalog.classes.find((entry) => entry.id === character.classId)
   const order = chosenOrder(classEntry, character.orderId) // the Thaumaturge and Magician know one more cantrip
   const limits = spellLimits(classEntry, order, character.level)

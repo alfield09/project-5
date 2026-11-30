@@ -1,7 +1,8 @@
 // Builder step: choose a species, background and class from the catalog and see what each one contains.
 // Display and input only; the data comes from the validated catalog (src/catalog).
-import { catalog, catalogMessages } from '../catalog/load'
-import { ABILITY_NAMES } from './labels'
+import { useCatalog } from '../catalog/catalogContext'
+import { catalogMessages } from '../catalog/load'
+import { ABILITY_NAMES, entryLabel } from './labels'
 
 interface Props {
   speciesId?: string
@@ -11,7 +12,7 @@ interface Props {
 }
 
 export default function CatalogStep({ speciesId = '', backgroundId = '', classId = '', onChange }: Props) {
-
+  const catalog = useCatalog()
   const species = catalog.species.find((entry) => entry.id === speciesId)
   const background = catalog.backgrounds.find((entry) => entry.id === backgroundId)
   const classEntry = catalog.classes.find((entry) => entry.id === classId)
@@ -37,7 +38,7 @@ export default function CatalogStep({ speciesId = '', backgroundId = '', classId
           <option value="">Choose</option>
           {catalog.species.map((entry) => (
             <option key={entry.id} value={entry.id}>
-              {entry.name}
+              {entryLabel(entry, catalog)}
             </option>
           ))}
         </select>
@@ -65,7 +66,7 @@ export default function CatalogStep({ speciesId = '', backgroundId = '', classId
           <option value="">Choose</option>
           {catalog.backgrounds.map((entry) => (
             <option key={entry.id} value={entry.id}>
-              {entry.name}
+              {entryLabel(entry, catalog)}
             </option>
           ))}
         </select>

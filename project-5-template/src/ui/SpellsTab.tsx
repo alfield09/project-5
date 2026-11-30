@@ -1,7 +1,7 @@
 // The Spells view of the sheet: the class's spell numbers, and the spells the player chose.
 // Display only; the numbers come from the engine. There is no search bar yet (spec.md).
 import { useMemo, useState } from 'react'
-import { catalog } from '../catalog/load'
+import { useCatalog } from '../catalog/catalogContext'
 import type { Character } from '../engine/character'
 import { deriveCharacter } from '../engine/derive'
 import { chosenOrder } from '../engine/classOptions'
@@ -14,8 +14,9 @@ type Filter = 'all' | number // a spell level, 0 for cantrips
 
 /** `printing` is true while the browser prints: every chosen spell shows with its full text, and a class that does not cast shows nothing. */
 export default function SpellsTab({ character, onRoll, printing = false }: { character: Character; onRoll: RollHandler; printing?: boolean }) {
+  const catalog = useCatalog()
   const [filter, setFilter] = useState<Filter>('all')
-  const result = useMemo(() => deriveCharacter(character, catalog), [character])
+  const result = useMemo(() => deriveCharacter(character, catalog), [character, catalog])
 
   const classEntry = catalog.classes.find((entry) => entry.id === character.classId)
   const limits = spellLimits(classEntry, chosenOrder(classEntry, character.orderId), character.level)

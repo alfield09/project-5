@@ -1,6 +1,6 @@
 // The character sheet: shows what the engine calculates. No calculation happens here (spec.md, Structure rules).
 import { useMemo, type CSSProperties } from 'react'
-import { catalog } from '../catalog/load'
+import { useCatalog } from '../catalog/catalogContext'
 import { ABILITIES, type Ability } from '../engine/abilityScores'
 import type { Character } from '../engine/character'
 import { deriveCharacter } from '../engine/derive'
@@ -12,7 +12,8 @@ export type RollHandler = (label: string, bonus: number) => void
 
 /** `printing` is true while the browser prints: every feature shows with its full text. */
 export default function SheetPanel({ character, onRoll, printing = false }: { character: Character; onRoll: RollHandler; printing?: boolean }) {
-  const result = useMemo(() => deriveCharacter(character, catalog), [character])
+  const catalog = useCatalog()
+  const result = useMemo(() => deriveCharacter(character, catalog), [character, catalog])
 
   const species = catalog.species.find((entry) => entry.id === character.speciesId)
   const classEntry = catalog.classes.find((entry) => entry.id === character.classId)

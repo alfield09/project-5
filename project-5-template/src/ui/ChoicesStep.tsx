@@ -1,6 +1,6 @@
 // Builder step: the choices that depend on species, background and class, plus worn armor.
 // Display and input only; the rules are enforced by the engine (derive.ts and reconcile.ts).
-import { catalog } from '../catalog/load'
+import { useCatalog } from '../catalog/catalogContext'
 import { ABILITIES, type Ability } from '../engine/abilityScores'
 import type { AbilityImprovement, Character } from '../engine/character'
 import { improvementLevels, invocationLimit } from '../engine/classLevels'
@@ -62,6 +62,7 @@ function ImprovementPicker({ at, pick, onPick }: { at: number; pick: AbilityImpr
 }
 
 export default function ChoicesStep({ character, onChange }: Props) {
+  const catalog = useCatalog()
   const species = catalog.species.find((entry) => entry.id === character.speciesId)
   const background = catalog.backgrounds.find((entry) => entry.id === character.backgroundId)
   const classEntry = catalog.classes.find((entry) => entry.id === character.classId)

@@ -93,6 +93,15 @@ Approved for the MVP:
    - Known limits: class features that change numbers are shown as text but not added (the sheet names them in a warning): Fighting Style, Expertise gained after the Rogue's level 1, Jack of All Trades, Aura of Protection, Fast Movement, Unarmored Movement, Reliable Talent, Slippery Mind, Disciplined Survivor, Primal Champion, Body and Mind, Scholar. The Sorcerer's "Creating Spell Slots" table and the Druid's "Beast Shapes" table are not in the feature text. Mystic Arcanum is text only.
    - Not built yet: subclasses (the one SRD subclass per class at level 3), and the numbers the features above change.
 
+12. **Content packs (approved Nov 30: option 1, import and export only).** A player can load a JSON file of custom species, backgrounds and spells. The Developer's decisions: those three kinds only; removing a pack, or opening a character without its pack, clears the choices that used it with a notice; character files do not carry packs. The format and limits are in `content-packs.md`.
+   - A pack says who it is from and under what license (id, name, license, url and attribution are required). The loader refuses a pack without them, and the attribution is shown in the credits and on the printed sheet while the pack is loaded.
+   - Entries go through the same validators as the SRD data. An invalid entry is skipped with a message that names it and the field, and the rest of the pack loads; a pack with nothing usable is refused.
+   - A pack file is untrusted: up to 1 MB, 500 entries, 30,000 characters per entry; only the known fields of each entry are copied; the edition and source are set by the loader; pack text is shown as text only.
+   - Every entry id is prefixed with the pack's id, so a pack can never replace an SRD entry or another pack's entry. A custom spell can be put only on the lists of real classes.
+   - Loading a pack with the same id replaces the old one. Packs are kept in the browser, can be removed, and a pack can be downloaded again as the same file. A "Download an example pack" button gives a working starting point (a test loads it on every run).
+   - The builder lists show a pack's species and backgrounds with the pack's name. Pack spells appear in the spell picker for the classes they name and get the save DC and attack button like any spell.
+   - Not in packs yet: classes, subclasses, armor, tools, invocations, and an in-page form for creating entries.
+
 Provisional (not yet approved): roll history survives a reload; the sheet uses three columns on wide screens and one column on a phone.
 
 Open questions:
@@ -172,6 +181,10 @@ Consequential structural decisions, the alternatives considered, and why you cho
 - Decision: one catalog per edition. Each entry is tagged with its source and license. Homebrew content packs use the same format, so the loader handles SRD and homebrew entries identically.
 - Alternative: typed data in TypeScript files. Better type checking, but harder for users to write packs by hand.
 - Why: users must be able to author and share packs, and the site stays fully static. Entries are validated when loaded, since JSON isn't type checked.
+
+**Nov 30: content packs, import and export only; then the basic subclasses.**
+- Decision: the homebrew creator is delivered as content-pack files that players load, download and remove, with no in-page form; the SRD's 12 subclasses follow as a separate step.
+- Why: one week is left. The pack loader reuses the validators that already check the SRD data, so bad packs are refused by rules that are already tested, and the page work is small. A form for writing entries comes later if time allows.
 
 **Nov 16: levels 1 to 20.**
 - Decision: all 20 levels for all twelve classes, fixed-average hit points, ability points only for the level 4 improvement, and the SRD's one subclass per class at level 3.
