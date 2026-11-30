@@ -4,7 +4,7 @@ import { useCatalog } from '../catalog/catalogContext'
 import { ABILITIES, type Ability } from '../engine/abilityScores'
 import type { AbilityImprovement, Character } from '../engine/character'
 import { improvementLevels, invocationLimit } from '../engine/classLevels'
-import { proficientSkillNames } from '../engine/classOptions'
+import { activeSubclass, baseProficientSkillNames, proficientSkillNames } from '../engine/classOptions'
 import { SKILL_NAMES } from '../engine/skills'
 import { ABILITY_NAMES } from './labels'
 
@@ -85,6 +85,11 @@ export default function ChoicesStep({ character, onChange }: Props) {
   const invocationCount = invocationLimit(classEntry, character.level, catalog.invocations.length).count
   const invocationPicks = character.invocationIds ?? []
   const improvements = improvementLevels(classEntry, character.level)
+  const subclassOptions = classEntry?.subclasses ?? []
+  const offersSubclass = classEntry !== undefined && subclassOptions.length > 0 && character.level >= classEntry.subclassLevel
+  const subclass = activeSubclass(character, catalog)
+  const subclassSkillPicks = character.subclassSkills ?? []
+  const alreadyProficient = baseProficientSkillNames(character, catalog) // a subclass skill must be one the character does not have yet
 
   return (
     <section aria-labelledby="choices-heading">
@@ -144,6 +149,57 @@ export default function ChoicesStep({ character, onChange }: Props) {
         </fieldset>
       ) : (
         <p>Choose a background to set its ability bonus.</p>
+      )}
+
+      {offersSubclass && (
+        <fieldset>
+          <legend>{classEntry?.name} subclass</legend>
+          {subclassOptions.map((option) => {
+            const [tagline, ...about] = option.description.split('\n')
+            return (
+              <div key={option.id}>
+                <label className="choice">
+                  <input type="radio" name="subclass" checked={character.subclassId === option.id} onChange={() => onChange({ subclassId: option.id })} />
+                  {option.name}
+                </label>
+                <p className="option-text">{tagline}</p>
+                <details>
+                  <summary>About {option.name}</summary>
+                  {about.map((paragraph, index) => (
+                    <p key={index}>{paragraph}</p>
+                  ))}
+                  <p>
+                    Features: {option.features.map((feature) => `${feature.name} (level ${feature.level})`).join(', ')}.
+                  </p>
+                </details>
+              </div>
+            )
+          })}
+        </fieldset>
+      )}
+
+      {subclass?.bonusSkills && (
+        <fieldset>
+          <legend>
+            {subclass.name} skills: pick {subclass.bonusSkills.count} ({subclassSkillPicks.length} chosen)
+          </legend>
+          {SKILL_NAMES.map((skill) => {
+            const checked = subclassSkillPicks.includes(skill)
+            const already = alreadyProficient.includes(skill)
+            return (
+              <label key={skill} className="choice">
+                <input
+                  type="checkbox"
+                  checked={checked}
+                  disabled={already || (!checked && subclassSkillPicks.length >= (subclass.bonusSkills?.count ?? 0))}
+                  onChange={() => onChange({ subclassSkills: togglePick(subclassSkillPicks, skill, subclass.bonusSkills?.count ?? 0) })}
+                />
+                {skill}
+                {already && ' (already proficient)'}
+              </label>
+            )
+          })}
+        </fieldset>
       )}
 
       {improvements.map((at) => (

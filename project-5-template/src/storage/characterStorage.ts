@@ -76,7 +76,7 @@ function isRecord(value: unknown): value is Raw {
 const SCORE_METHODS: ScoreMethod[] = ['standardArray', 'pointBuy', 'roll', 'manual']
 
 /** Optional lists of ids and skill names kept in the character record. */
-const LIST_FIELDS = ['spellIds', 'spellbookIds', 'invocationIds', 'expertiseSkills', 'toolIds'] as const
+const LIST_FIELDS = ['spellIds', 'spellbookIds', 'invocationIds', 'expertiseSkills', 'toolIds', 'subclassSkills'] as const
 
 const isAbility = (value: unknown): value is Ability => (ABILITIES as readonly unknown[]).includes(value)
 const isTextList = (value: unknown): value is string[] => Array.isArray(value) && value.every((item) => typeof item === 'string')
@@ -111,7 +111,7 @@ export function validateCharacter(raw: unknown): { ok: true; character: Characte
   const problems: string[] = []
   if (raw.edition !== '2014' && raw.edition !== '2024') problems.push('edition')
   if (!isWholeNumber(raw.level, 1, 20)) problems.push('level')
-  for (const field of ['speciesId', 'backgroundId', 'classId', 'equipmentOptionId', 'orderId']) {
+  for (const field of ['speciesId', 'backgroundId', 'classId', 'equipmentOptionId', 'orderId', 'subclassId']) {
     if (raw[field] !== undefined && typeof raw[field] !== 'string') problems.push(field)
   }
   if (raw.name !== undefined && !(typeof raw.name === 'string' && raw.name.length <= MAX_NAME_LENGTH)) problems.push('name')
@@ -153,7 +153,7 @@ export function validateCharacter(raw: unknown): { ok: true; character: Characte
     classSkills: raw.classSkills as string[],
     speciesSkills: raw.speciesSkills as string[],
   }
-  for (const field of ['name', 'speciesId', 'backgroundId', 'classId', 'equipmentOptionId', 'orderId'] as const) {
+  for (const field of ['name', 'speciesId', 'backgroundId', 'classId', 'equipmentOptionId', 'orderId', 'subclassId'] as const) {
     if (raw[field] !== undefined) character[field] = raw[field] as string
   }
   for (const field of LIST_FIELDS) {

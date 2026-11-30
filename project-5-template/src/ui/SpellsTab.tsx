@@ -2,6 +2,7 @@
 // Display only; the numbers come from the engine. There is no search bar yet (spec.md).
 import { useMemo, useState } from 'react'
 import { useCatalog } from '../catalog/catalogContext'
+import type { Spell } from '../catalog/types'
 import type { Character } from '../engine/character'
 import { deriveCharacter } from '../engine/derive'
 import { chosenOrder } from '../engine/classOptions'
@@ -42,8 +43,37 @@ export default function SpellsTab({ character, onRoll, printing = false }: { cha
     )
   }
 
+  /** One spell in a list: its details, its save DC and its attack roll. Chosen and always-prepared spells look the same. */
+  const renderSpell = (spell: Spell) => (
+    <li key={spell.id} className="spell-row">
+      <details open={printing ? true : undefined}>
+        <summary>
+          <strong>{spell.name}</strong> <span className="tag">{levelLabel(spell)}, {spell.school}</span>
+        </summary>
+        <SpellDetails spell={spell} />
+      </details>
+      {casting && savingThrowAbilities(spell).length > 0 && (
+        <span className="save-dc">
+          {savingThrowAbilities(spell).map((ability) => ABILITY_NAMES[ability]).join(' / ')} save, DC {casting.saveDc}
+        </span>
+      )}
+      {casting && needsSpellAttack(spell) && (
+        <button
+          type="button"
+          className="roll-attack"
+          aria-label={`Roll ${spell.name} spell attack, ${formatModifier(casting.attackBonus)}`}
+          onClick={() => onRoll(`${spell.name} spell attack`, casting.attackBonus)}
+        >
+          Roll attack {formatModifier(casting.attackBonus)}
+        </button>
+      )}
+    </li>
+  )
+
   const levels = Array.from({ length: limits.maxSpellLevel + 1 }, (_, level) => level).filter((level) => level > 0 || limits.cantrips > 0)
   const shown = chosen.filter((spell) => filter === 'all' || spell.level === filter)
+  const subclassName = result.ok ? result.derived.subclass?.name : undefined
+  const always = pickedSpells(result.ok ? (result.derived.subclass?.alwaysPrepared ?? []) : [], catalog).filter((spell) => filter === 'all' || spell.level === filter)
   const casting = result.ok ? result.derived.spellcasting : undefined
 
   return (
@@ -99,32 +129,17 @@ export default function SpellsTab({ character, onRoll, printing = false }: { cha
         <p>{chosen.length === 0 ? 'No spells chosen yet.' : 'No chosen spells at this level.'}</p>
       ) : (
         <ul className="spell-list" aria-label="Chosen spells">
-          {shown.map((spell) => (
-            <li key={spell.id} className="spell-row">
-              <details open={printing ? true : undefined}>
-                <summary>
-                  <strong>{spell.name}</strong> <span className="tag">{levelLabel(spell)}, {spell.school}</span>
-                </summary>
-                <SpellDetails spell={spell} />
-              </details>
-              {casting && savingThrowAbilities(spell).length > 0 && (
-                <span className="save-dc">
-                  {savingThrowAbilities(spell).map((ability) => ABILITY_NAMES[ability]).join(' / ')} save, DC {casting.saveDc}
-                </span>
-              )}
-              {casting && needsSpellAttack(spell) && (
-                <button
-                  type="button"
-                  className="roll-attack"
-                  aria-label={`Roll ${spell.name} spell attack, ${formatModifier(casting.attackBonus)}`}
-                  onClick={() => onRoll(`${spell.name} spell attack`, casting.attackBonus)}
-                >
-                  Roll attack {formatModifier(casting.attackBonus)}
-                </button>
-              )}
-            </li>
-          ))}
+          {shown.map(renderSpell)}
         </ul>
+      )}
+
+      {subclassName !== undefined && always.length > 0 && (
+        <>
+          <h3>Always prepared ({subclassName})</h3>
+          <ul className="spell-list" aria-label="Always prepared spells">
+            {always.map(renderSpell)}
+          </ul>
+        </>
       )}
     </section>
   )

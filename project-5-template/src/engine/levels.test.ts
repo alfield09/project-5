@@ -122,7 +122,7 @@ describe('spell numbers by level (SRD Features tables)', () => {
 
 describe('Dwarf Fighter at level 5', () => {
   // Level 4: Ability Score Improvement, +2 Strength: STR 17 + 2 = 19 (+4). Proficiency bonus +3 at level 5.
-  const level5: Character = { ...fighter, level: 5, abilityImprovements: { '4': plusTwo('str') } }
+  const level5: Character = { ...fighter, level: 5, subclassId: 'champion', abilityImprovements: { '4': plusTwo('str') } }
   const result = derive(level5)
 
   test('scores, proficiency bonus and saves', () => {
@@ -145,7 +145,7 @@ describe('Dwarf Fighter at level 5', () => {
     expect(result.classColumns).toEqual({ 'Second Wind': '3', 'Weapon Mastery': '4' })
     expect(result.features.map((feature) => `${feature.level}:${feature.name}`)).toEqual([
       '1:Fighting Style', '1:Second Wind', '1:Weapon Mastery', '2:Action Surge', '2:Tactical Mind',
-      '3:Fighter Subclass', '4:Ability Score Improvement', '5:Extra Attack', '5:Tactical Shift',
+      '3:Fighter Subclass', '3:Improved Critical', '3:Remarkable Athlete', '4:Ability Score Improvement', '5:Extra Attack', '5:Tactical Shift',
     ])
     expect(result.features.every((feature) => feature.text.length > 20)).toBe(true)
   })
@@ -162,7 +162,8 @@ describe('Dwarf Fighter at level 5', () => {
 
 describe('Human Sorcerer at level 5', () => {
   // Level 4: +2 Charisma: 15 + 2 = 17 (+3). Table row 5: 5 Sorcery Points, 5 cantrips, 9 prepared, slots 4 3 2.
-  const result = derive({ ...sorcerer, level: 5, abilityImprovements: { '4': plusTwo('cha') } })
+  // The SRD's only Sorcerer subclass is Draconic Sorcery, so level 5 includes Draconic Resilience (hit points and armor class).
+  const result = derive({ ...sorcerer, level: 5, subclassId: 'draconic-sorcery', abilityImprovements: { '4': plusTwo('cha') } })
 
   test('scores, spell save DC and spell attack', () => {
     expect(result.finalScores).toEqual({ str: 9, dex: 15, con: 14, int: 10, wis: 12, cha: 17 })
@@ -171,12 +172,16 @@ describe('Human Sorcerer at level 5', () => {
   })
 
   test('hit points and saves', () => {
-    expect(result.maxHitPoints).toBe(32) // 6 + 2 + 4 x (4 + 2)
+    expect(result.maxHitPoints).toBe(37) // 6 + 2 + 4 x (4 + 2) = 32, plus Draconic Resilience: 3 at level 3, 1 at level 4, 1 at level 5
     expect(result.savingThrows).toMatchObject({ con: 5, cha: 6 }) // 2 + 3, 3 + 3
   })
 
   test('skills', () => {
     expect(result.skills).toMatchObject({ Arcana: 3, Persuasion: 6, Perception: 4, Deception: 3 })
+  })
+
+  test('with no armor, Draconic Resilience makes armor class 10 + Dexterity + Charisma', () => {
+    expect(result.armorClass).toBe(15) // 10 + 2 + 3
   })
 
   test('the class numbers for level 5 are the Sorcery Points', () => {
@@ -186,7 +191,7 @@ describe('Human Sorcerer at level 5', () => {
 
 describe('Human Warlock at levels 5 and 7', () => {
   // Level 4: +2 Charisma: 15 + 0 (human has no bonus) ... base 15 + 2 = 17 (+3). Table row 5: 5 invocations, 3 cantrips, 6 prepared, 2 slots of level 3.
-  const level5: Character = { ...warlock, level: 5, abilityImprovements: { '4': plusTwo('cha') }, invocationIds: ALL_INVOCATIONS }
+  const level5: Character = { ...warlock, level: 5, subclassId: 'fiend-patron', abilityImprovements: { '4': plusTwo('cha') }, invocationIds: ALL_INVOCATIONS }
 
   test('Pact Magic slots are shown at their level, and the numbers follow the row', () => {
     const result = derive(level5)
@@ -217,7 +222,7 @@ describe('Human Warlock at levels 5 and 7', () => {
 })
 
 describe('Ability Score Improvement choices', () => {
-  const level4: Character = { ...fighter, level: 4 }
+  const level4: Character = { ...fighter, level: 4, subclassId: 'champion' }
 
   test('every improvement gained so far must be chosen before the sheet shows numbers', () => {
     expect(problems(level4)).toEqual(['choose your level 4 Ability Score Improvement'])
@@ -241,19 +246,19 @@ describe('Ability Score Improvement choices', () => {
   })
 
   test('an improvement for a level the character has not reached is ignored', () => {
-    const result = derive({ ...fighter, level: 3, abilityImprovements: { '4': plusTwo('str') } })
+    const result = derive({ ...fighter, level: 3, subclassId: 'champion', abilityImprovements: { '4': plusTwo('str') } })
     expect(result.finalScores.str).toBe(17)
   })
 
   test('no score goes above 20', () => {
     // Fighter at level 6 has improvements at 4 and 6: 17 + 2 + 2 = 21, which stops at 20.
-    const result = derive({ ...fighter, level: 6, abilityImprovements: { '4': plusTwo('str'), '6': plusTwo('str') } })
+    const result = derive({ ...fighter, level: 6, subclassId: 'champion', abilityImprovements: { '4': plusTwo('str'), '6': plusTwo('str') } })
     expect(result.finalScores.str).toBe(20)
   })
 
   test('the Constitution bonus counts for every level, not only the ones after it', () => {
     // Level 4 Dwarf Fighter, +2 Constitution: 15 + 2 = 17 (+3). HP: 10 + 3 + 3 x (6 + 3) + 4 = 44.
-    const result = derive({ ...fighter, level: 4, abilityImprovements: { '4': plusTwo('con') } })
+    const result = derive({ ...fighter, level: 4, subclassId: 'champion', abilityImprovements: { '4': plusTwo('con') } })
     expect(result.modifiers.con).toBe(3)
     expect(result.maxHitPoints).toBe(44)
   })
@@ -262,7 +267,7 @@ describe('Ability Score Improvement choices', () => {
 describe('Dwarf Fighter at level 20', () => {
   // Fighter improvements at 4, 6, 8, 12, 14, 16. Each gives +1 Dexterity and +1 Constitution: DEX 13 + 6 = 19, CON 15 + 6 = 21 -> 20.
   const picks = Object.fromEntries([4, 6, 8, 12, 14, 16].map((at) => [String(at), { mode: 'plusOneEach' as const, abilities: ['dex' as const, 'con' as const] }]))
-  const result = derive({ ...fighter, level: 20, abilityImprovements: picks })
+  const result = derive({ ...fighter, level: 20, subclassId: 'champion', abilityImprovements: picks })
 
   test('proficiency bonus +6, scores capped at 20, and hit points', () => {
     expect(result.proficiencyBonus).toBe(6)

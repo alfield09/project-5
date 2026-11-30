@@ -15,6 +15,7 @@ const stat = (label: string) => sheet().getByText(label).nextElementSibling?.tex
 const notice = () => document.querySelector('.notice')?.textContent ?? ''
 const saved = (storage: MemoryStorage) => JSON.parse(storage.items.get(STORAGE_KEY) ?? 'null')?.character
 const setLevel = (user: User, level: number) => user.selectOptions(screen.getByLabelText('Level'), String(level))
+const chooseSubclass = (user: User, name: string) => user.click(screen.getByLabelText(name))
 
 /** The approved Dwarf Fighter (test-characters.md), built through the page controls. */
 async function buildFighter(user: User) {
@@ -54,7 +55,10 @@ describe('the level picker', () => {
     expect(sheet().queryByText('Armor class')).toBeNull() // no numbers until it is chosen
     expect(sheet().getByText('choose your level 4 Ability Score Improvement')).toBeTruthy()
 
+    expect(sheet().getByText('choose your Fighter subclass')).toBeTruthy()
     await user.selectOptions(screen.getByLabelText('Level 4: +2 to'), 'Strength')
+    expect(sheet().queryByText('Armor class')).toBeNull() // the subclass is still missing
+    await chooseSubclass(user, 'Champion')
     expect(stat('Hit points (max)')).toBe('40') // 10 + 2 + 3 x (6 + 2) + 4 (Dwarven Toughness at level 4)
     expect(stat('Proficiency bonus')).toBe('+2')
   })
@@ -65,6 +69,7 @@ describe('the level picker', () => {
     await buildFighter(user)
     await setLevel(user, 5)
     await user.selectOptions(screen.getByLabelText('Level 4: +2 to'), 'Strength')
+    await chooseSubclass(user, 'Champion')
 
     expect(stat('Proficiency bonus')).toBe('+3')
     expect(stat('Armor class')).toBe('16')
@@ -80,6 +85,7 @@ describe('the level picker', () => {
     render(<App storage={new MemoryStorage()} />)
     await buildFighter(user)
     await setLevel(user, 4)
+    await chooseSubclass(user, 'Champion')
     await user.click(screen.getByLabelText('+1 to two abilities'))
     await user.selectOptions(screen.getByLabelText('Level 4: first +1 to'), 'Dexterity')
     expect(sheet().queryByText('Armor class')).toBeNull() // only one of the two is chosen
@@ -95,10 +101,13 @@ describe('the level picker', () => {
     render(<App storage={new MemoryStorage()} />)
     await buildFighter(user)
     await setLevel(user, 3)
+    await chooseSubclass(user, 'Champion')
 
     const features = sheet().getByRole('list', { name: 'Class features' })
     const names = [...features.querySelectorAll('summary strong')].map((element) => element.textContent)
-    expect(names).toEqual(['Fighting Style', 'Second Wind', 'Weapon Mastery', 'Action Surge', 'Tactical Mind', 'Fighter Subclass'])
+    expect(names).toEqual(['Fighting Style', 'Second Wind', 'Weapon Mastery', 'Action Surge', 'Tactical Mind', 'Fighter Subclass', 'Improved Critical', 'Remarkable Athlete'])
+    expect(sheet().getByText('Subclass: Champion')).toBeTruthy()
+    expect(sheet().getAllByText(/Level 3 · Champion/)).toHaveLength(2) // the subclass's own features say where they come from
     expect(within(sheet().getByRole('list', { name: 'Class numbers' })).getByText('Second Wind').nextElementSibling?.textContent).toBe('2')
     expect(sheet().queryByText('Extra Attack')).toBeNull() // gained at level 5
   })
@@ -110,12 +119,15 @@ describe('the level picker', () => {
     await buildFighter(user)
     await setLevel(user, 5)
     await user.selectOptions(screen.getByLabelText('Level 4: +2 to'), 'Strength')
+    await chooseSubclass(user, 'Champion')
     expect(saved(storage).level).toBe(5)
+    expect(saved(storage).subclassId).toBe('champion')
     first.unmount()
 
     render(<App storage={storage} />)
     expect((screen.getByLabelText('Level') as HTMLSelectElement).value).toBe('5')
     expect((screen.getByLabelText('Level 4: +2 to') as HTMLSelectElement).value).toBe('str')
+    expect((screen.getByLabelText('Champion') as HTMLInputElement).checked).toBe(true)
     expect(stat('Hit points (max)')).toBe('49')
   })
 
@@ -126,6 +138,7 @@ describe('the level picker', () => {
     await buildFighter(user)
     await setLevel(user, 5)
     await user.selectOptions(screen.getByLabelText('Level 4: +2 to'), 'Strength')
+    await chooseSubclass(user, 'Champion')
 
     await setLevel(user, 3)
     expect(notice()).toMatch(/Ability Score Improvements for levels the character no longer has: level 4/)
@@ -172,8 +185,10 @@ describe('casters at higher levels', () => {
     })
     await setLevel(user, 5)
     await user.selectOptions(screen.getByLabelText('Level 4: +2 to'), 'Charisma')
+    await chooseSubclass(user, 'Draconic Sorcery')
 
     expect(document.querySelector('.pick-counts')?.textContent).toBe('Cantrips: 0 of 5 chosen. Level 1+ spells: 0 of 9 chosen.')
+    expect(screen.getByText(/Draconic Sorcery always prepares: Chromatic Orb, Command, Alter Self, Dragon's Breath, Fear, Fly\./)).toBeTruthy()
     const list = within(screen.getByRole('list', { name: 'Sorcerer spells' }))
     expect(list.getByLabelText('Fireball')).toBeTruthy() // a level 3 spell is offered at level 5
     expect(list.queryByLabelText('Wish')).toBeNull()
@@ -199,6 +214,7 @@ describe('casters at higher levels', () => {
     })
     await setLevel(user, 5)
     await user.selectOptions(screen.getByLabelText('Level 4: +2 to'), 'Charisma')
+    await chooseSubclass(user, 'Fiend Patron')
     expect(screen.getByRole('group', { name: 'Eldritch Invocation: pick 5' })).toBeTruthy()
     expect(sheet().getByText('choose 5 Eldritch Invocations')).toBeTruthy()
 
@@ -230,11 +246,12 @@ describe('printing a leveled character', () => {
     render(<App storage={new MemoryStorage()} />)
     await buildFighter(user)
     await setLevel(user, 3)
+    await chooseSubclass(user, 'Champion')
     const details = () => [...document.querySelectorAll('.feature-list details')] as HTMLDetailsElement[]
     expect(details().every((element) => !element.open)).toBe(true) // collapsed on screen
 
     act(() => void window.dispatchEvent(new Event('beforeprint')))
-    expect(details()).toHaveLength(6)
+    expect(details()).toHaveLength(8) // six class features and the Champion's two
     expect(details().every((element) => element.open)).toBe(true)
     act(() => void window.dispatchEvent(new Event('afterprint')))
     expect(details().every((element) => !element.open)).toBe(true)

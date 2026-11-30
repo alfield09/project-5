@@ -1,10 +1,10 @@
 // Calculates every derived number for a character from the choices and the catalog.
 // Pure functions only, with no UI code (spec.md, Structure rules). Rules are SRD 5.2.1.
-import type { Armor, Catalog, ClassFeature } from '../catalog/types'
+import type { Armor, Catalog } from '../catalog/types'
 import { ABILITIES, abilityModifier, type Ability } from './abilityScores'
 import type { AbilityImprovement, BackgroundBonus, Character, Derived, DeriveResult } from './character'
-import { chosenOrder, proficientSkillNames } from './classOptions'
-import { featuresNotCalculated, featuresUpTo, improvementLevels, invocationLimit, isValidLevel, levelRow, maxHitPoints } from './classLevels'
+import { activeSubclass, baseProficientSkillNames, chosenOrder, proficientSkillNames } from './classOptions'
+import { allFeaturesUpTo, alwaysPreparedUpTo, featuresNotCalculated, improvementLevels, invocationLimit, isValidLevel, levelRow, maxHitPoints, subclassHitPoints, subclassRequired } from './classLevels'
 import { SKILLS, SKILL_NAMES } from './skills'
 
 const MAX_ABILITY_SCORE = 20
@@ -73,6 +73,13 @@ export function deriveCharacter(character: Character, catalog: Catalog): DeriveR
   if (background === undefined) problems.push(character.backgroundId ? `unknown background "${character.backgroundId}"` : 'choose a background')
   if (classEntry === undefined) problems.push(character.classId ? `unknown class "${character.classId}"` : 'choose a class')
 
+  // ---- The subclass: required from the class's subclass level. Only a valid one counts. ----
+  const subclass = activeSubclass(character, catalog)
+  if (classEntry !== undefined && subclassRequired(classEntry, character.level)) {
+    if (character.subclassId === undefined) problems.push(`choose your ${classEntry.name} subclass`)
+    else if (subclass === undefined) problems.push(`unknown subclass "${character.subclassId}"`)
+  }
+
   // Worn armor and shield come from the class's starting equipment package (SRD: "Choose Starting Equipment").
   // A package with only gold gives none; buying gear is not modeled yet.
   const equipment = classEntry?.startingEquipment.find((option) => option.id === character.equipmentOptionId)
@@ -131,6 +138,17 @@ export function deriveCharacter(character: Character, catalog: Catalog): DeriveR
     if (pick === undefined || pick.abilities.length !== needed) problems.push(`choose your level ${at} Ability Score Improvement`)
     else if (new Set(pick.abilities).size !== needed) problems.push(`the two abilities of your level ${at} improvement must be different`)
     else improvementPicks.push([at, pick])
+  }
+
+  // The skills a subclass lets the player choose (College of Lore): exactly the count, known, different, and new to the character.
+  if (subclass?.bonusSkills !== undefined) {
+    const picks = character.subclassSkills ?? []
+    const { count } = subclass.bonusSkills
+    if (picks.length !== count) problems.push(`pick exactly ${count} skills for ${subclass.name}`)
+    if (picks.some((skill) => !SKILL_NAMES.includes(skill))) problems.push(`${subclass.name} skills must be known skills`)
+    if (new Set(picks).size !== picks.length) problems.push(`${subclass.name} skills must be different from each other`)
+    const already = baseProficientSkillNames(character, catalog)
+    if (picks.some((skill) => already.includes(skill))) problems.push(`${subclass.name} skills must be skills you are not already proficient in`)
   }
 
   // ---- Skill choices ----
@@ -206,6 +224,8 @@ export function deriveCharacter(character: Character, catalog: Catalog): DeriveR
     for (const invocation of invocations) {
       if (invocation?.unarmoredBaseAc !== undefined) candidates.push(invocation.unarmoredBaseAc + modifiers.dex)
     }
+    const subclassDefense = subclass?.unarmoredDefense
+    if (subclassDefense !== undefined && (shield === undefined || subclassDefense.shieldAllowed)) candidates.push(10 + modifiers.dex + modifiers[subclassDefense.ability])
     armorClass = Math.max(...candidates)
   }
   if (shield !== undefined) {
@@ -249,7 +269,7 @@ export function deriveCharacter(character: Character, catalog: Catalog): DeriveR
         .map((tool) => tool?.name ?? '')
 
   if (invocationCount.short) warnings.push(`The catalog holds only ${offered} Eldritch Invocations, fewer than the Warlock gets at level ${character.level}`)
-  const uncalculated = featuresNotCalculated(classEntry, character.level)
+  const uncalculated = featuresNotCalculated(classEntry, character.level, subclass)
   if (uncalculated.length > 0) warnings.push(`These features can change numbers but are not calculated yet: ${uncalculated.join(', ')}`)
 
   const derived: Derived = {
@@ -265,7 +285,7 @@ export function deriveCharacter(character: Character, catalog: Catalog): DeriveR
     },
     initiative: modifiers.dex,
     armorClass,
-    maxHitPoints: maxHitPoints(classEntry.hitDie, character.level, modifiers.con, species.hitPointBonusPerLevel ?? 0),
+    maxHitPoints: maxHitPoints(classEntry.hitDie, character.level, modifiers.con, species.hitPointBonusPerLevel ?? 0) + subclassHitPoints(subclass, classEntry.subclassLevel, character.level),
     speed,
     darkvision: species.darkvision,
     proficientSaves: ABILITIES.filter((ability) => classEntry.savingThrows.includes(ability)),
@@ -279,7 +299,8 @@ export function deriveCharacter(character: Character, catalog: Catalog): DeriveR
     spellcasting,
     level: character.level,
     hitDie: classEntry.hitDie,
-    features: featuresUpTo(classEntry, character.level) satisfies ClassFeature[],
+    features: allFeaturesUpTo(classEntry, subclass, character.level),
+    ...(subclass === undefined ? {} : { subclass: { name: subclass.name, alwaysPrepared: alwaysPreparedUpTo(subclass, character.level) } }),
     classColumns: levelRow(classEntry, character.level)?.columns ?? {},
     warnings,
   }

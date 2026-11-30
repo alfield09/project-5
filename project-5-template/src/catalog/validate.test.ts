@@ -368,6 +368,86 @@ describe('validateCatalog', () => {
       })
     })
 
+    describe('subclasses', () => {
+      const goodSubclass = {
+        id: 'goodpath',
+        name: 'Good Path',
+        description: 'A tagline\nAbout the path.',
+        features: [{ level: 3, name: 'Trait two', text: 'Does something useful for the character.' }],
+      }
+      const withSubclasses = (subclasses: unknown) => withClass({ subclasses })
+      const loads = (subclass: unknown) => withSubclasses([subclass]).catalog.classes.length === 1
+
+      test('a class may have no subclasses, or valid ones', () => {
+        expect(withClass({}).catalog.classes).toHaveLength(1)
+        expect(loads(goodSubclass)).toBe(true)
+        expect(withSubclasses([goodSubclass, { ...goodSubclass, id: 'other', name: 'Other' }]).catalog.classes).toHaveLength(1)
+      })
+
+      test('the list must be a non-empty list of objects', () => {
+        for (const bad of [[], 'x', {}, [null], ['text']]) expect(withSubclasses(bad).catalog.classes, JSON.stringify(bad)).toHaveLength(0)
+        expect(withSubclasses([]).messages.join(' ')).toMatch(/subclasses must be a non-empty list/)
+      })
+
+      test('ids use lowercase letters, digits and dashes, and are unique', () => {
+        for (const id of ['Upper', 'has space', '', 'a/b', 7]) expect(loads({ ...goodSubclass, id }), String(id)).toBe(false)
+        expect(withSubclasses([goodSubclass, goodSubclass]).catalog.classes).toHaveLength(0)
+        expect(withSubclasses([goodSubclass, goodSubclass]).messages.join(' ')).toMatch(/is used by an earlier subclass/)
+      })
+
+      test('a name and a description are required', () => {
+        expect(loads({ ...goodSubclass, name: '' })).toBe(false)
+        expect(loads({ ...goodSubclass, description: '' })).toBe(false)
+        expect(loads({ ...goodSubclass, description: undefined })).toBe(false)
+      })
+
+      test('features need a level from the subclass level to 20, a name and text, and no repeats', () => {
+        const feature = goodSubclass.features[0]
+        expect(loads({ ...goodSubclass, features: [] })).toBe(false)
+        expect(loads({ ...goodSubclass, features: [{ ...feature, level: 2 }] })).toBe(false) // before the class's subclass level (3)
+        expect(loads({ ...goodSubclass, features: [{ ...feature, level: 21 }] })).toBe(false)
+        expect(loads({ ...goodSubclass, features: [{ ...feature, level: 3.5 }] })).toBe(false)
+        expect(loads({ ...goodSubclass, features: [{ ...feature, name: '' }] })).toBe(false)
+        expect(loads({ ...goodSubclass, features: [{ ...feature, text: 'short' }] })).toBe(false)
+        expect(loads({ ...goodSubclass, features: [feature, feature] })).toBe(false)
+        expect(withSubclasses([{ ...goodSubclass, features: [feature, feature] }]).messages.join(' ')).toMatch(/repeats "Trait two" at level 3/)
+        expect(loads({ ...goodSubclass, features: [feature, { ...feature, level: 20 }, { ...feature, name: 'Another' }] })).toBe(true)
+      })
+
+      test('a hit point bonus needs whole numbers', () => {
+        expect(loads({ ...goodSubclass, hitPointBonus: { base: 3, perLevelAfter: 1 } })).toBe(true)
+        expect(loads({ ...goodSubclass, hitPointBonus: { base: 0, perLevelAfter: 0 } })).toBe(true)
+        for (const bad of [{ base: -1, perLevelAfter: 1 }, { base: 3, perLevelAfter: 1.5 }, { base: '3', perLevelAfter: 1 }, { base: 3 }, 'x']) {
+          expect(loads({ ...goodSubclass, hitPointBonus: bad }), JSON.stringify(bad)).toBe(false)
+        }
+      })
+
+      test('an unarmored defense needs a real ability and a shield rule', () => {
+        expect(loads({ ...goodSubclass, unarmoredDefense: { ability: 'cha', shieldAllowed: true } })).toBe(true)
+        for (const bad of [{ ability: 'luck', shieldAllowed: true }, { ability: 'cha' }, { ability: 'cha', shieldAllowed: 'yes' }, 'x']) {
+          expect(loads({ ...goodSubclass, unarmoredDefense: bad }), JSON.stringify(bad)).toBe(false)
+        }
+      })
+
+      test('bonus skills need a count from 1 to 6', () => {
+        for (const count of [1, 3, 6]) expect(loads({ ...goodSubclass, bonusSkills: { count } }), String(count)).toBe(true)
+        for (const count of [0, 7, 2.5, '3', undefined]) expect(loads({ ...goodSubclass, bonusSkills: { count } }), String(count)).toBe(false)
+      })
+
+      test('always-prepared spells need a class level and a list of spell ids', () => {
+        expect(loads({ ...goodSubclass, alwaysPrepared: [{ level: 3, spells: ['aid', 'bless'] }, { level: 5, spells: ['revivify'] }] })).toBe(true)
+        for (const bad of [[], 'x', [{ level: 0, spells: ['aid'] }], [{ level: 21, spells: ['aid'] }], [{ level: 3, spells: [] }], [{ level: 3, spells: [7] }], [{ level: 3, spells: [''] }], [{ spells: ['aid'] }], [null]]) {
+          expect(loads({ ...goodSubclass, alwaysPrepared: bad }), JSON.stringify(bad)).toBe(false)
+        }
+      })
+
+      test('a bad subclass skips the whole class, and the message names the problem', () => {
+        const result = withSubclasses([{ ...goodSubclass, bonusSkills: { count: 0 } }])
+        expect(result.catalog.classes).toHaveLength(0)
+        expect(result.messages.join(' ')).toMatch(/subclasses\[0\]\.bonusSkills needs a count from 1 to 6/)
+      })
+    })
+
     test('a spellbook size must be a positive whole number', () => {
       const casting = (spellbookSpells: unknown) => ({ ability: 'int', level1: { cantrips: 3, preparedSpells: 4, slots: [2], spellbookSpells } })
       expect(withClass({ spellcasting: casting(6), levels: levelRows({ cantrips: 3, prepared: 4, slots: [2] }) }).catalog.classes).toHaveLength(1)

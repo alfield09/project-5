@@ -467,7 +467,7 @@ Note: Arcana and Nature are +6: Int +1, proficiency +2, and the Magician bonus o
 
 # Leveled characters (drafted Nov 16)
 
-**These four are drafted by the Agent and not yet reviewed by the Developer.** They test what levels change: proficiency bonus, hit points, Ability Score Improvements, spell numbers, and the class numbers in each Features table. As before, check the numbers by hand against the SRD (the Features tables in each class), not against mine. The three characters at level 5 reuse the approved level 1 choices, plus one Ability Score Improvement at level 4.
+**These six are drafted by the Agent and not yet reviewed by the Developer.** (Added Nov 30: from level 3 a subclass must be chosen. The SRD has one per class, so the Fighter is a Champion, the Sorcerer a Draconic Sorcerer and the Warlock a Fiend Patron. This changed the level 5 Sorcerer's numbers below; the Fighter and Warlock numbers do not change.) They test what levels change: proficiency bonus, hit points, Ability Score Improvements, spell numbers, and the class numbers in each Features table. As before, check the numbers by hand against the SRD (the Features tables in each class), not against mine. The three characters at level 5 reuse the approved level 1 choices, plus one Ability Score Improvement at level 4.
 
 How hit points work (SRD): level 1 is the highest roll on the hit die plus the Constitution modifier. Each later level adds the die's average (half the die, plus 1: d6 is 4, d8 is 5, d10 is 6, d12 is 7) plus the Constitution modifier. The Constitution modifier is the one the character has now, so a later improvement counts for every level. The Dwarf's Toughness adds 1 per level.
 
@@ -478,6 +478,7 @@ Status: drafted by the Agent on Nov 16, not verified by the Developer.
 ```
 Same choices as the approved level 1 Fighter, plus:
 Level: 5
+Subclass: Champion (changes no numbers; its two level 3 features are listed)
 Level 4 Ability Score Improvement: +2 Strength (17 becomes 19)
 
 EXPECTED
@@ -496,7 +497,8 @@ AC:                    16   (Chain Mail, unchanged)
 HP:                    49   (10 + 2, then 4 levels of 6 + 2, plus 5 for Dwarven Toughness)
 Hit dice:              5d10
 From the Features table, row 5:  Second Wind 3, Weapon Mastery 4. Features gained: Fighting Style, Second Wind,
-  Weapon Mastery, Action Surge, Tactical Mind, Fighter Subclass, Ability Score Improvement, Extra Attack, Tactical Shift.
+  Weapon Mastery, Action Surge, Tactical Mind, Fighter Subclass, Improved Critical and Remarkable Athlete (the Champion's),
+  Ability Score Improvement, Extra Attack, Tactical Shift.
 The sheet says the Fighting Style is not calculated.
 ```
 
@@ -507,6 +509,7 @@ Status: drafted by the Agent on Nov 16, not verified by the Developer.
 ```
 Same choices as the approved level 1 Sorcerer, plus:
 Level: 5
+Subclass: Draconic Sorcery (the only SRD Sorcerer subclass; Draconic Resilience changes hit points and armor class)
 Level 4 Ability Score Improvement: +2 Charisma (15 becomes 17)
 
 EXPECTED
@@ -520,8 +523,8 @@ Skills (Arcana, Persuasion, Perception, Sleight of Hand, Stealth are proficient)
   Insight: +1   Intimidation: +3   Investigation: 0   Medicine: +1   Nature: 0   Perception: +4
   Performance: +3   Persuasion: +6   Religion: 0   Sleight of Hand: +5   Stealth: +5   Survival: +1
 
-AC:                    12   (no armor: 10 + 2 Dex)
-HP:                    32   (6 + 2, then 4 levels of 4 + 2)
+AC:                    15   (no armor, Draconic Resilience: 10 + 2 Dex + 3 Cha; it would be 12 without the subclass)
+HP:                    37   (6 + 2, then 4 levels of 4 + 2 = 32, plus Draconic Resilience: 3 at level 3, +1 at level 4, +1 at level 5 = 5)
 Hit dice:              5d6
 Spell save DC:         14   (8 + 3 proficiency + 3 Charisma)
 Spell attack bonus:    +6
@@ -536,6 +539,7 @@ Status: drafted by the Agent on Nov 16, not verified by the Developer.
 Same choices as the approved level 1 Warlock (package B, no armor), plus:
 Level: 5
 Level 4 Ability Score Improvement: +2 Charisma (15 becomes 17)
+Subclass: Fiend Patron (changes no numbers)
 Eldritch Invocations: all five the catalog holds (the table gives 5 at level 5)
 
 EXPECTED
@@ -564,6 +568,7 @@ Status: drafted by the Agent on Nov 16, not verified by the Developer.
 ```
 Same choices as the approved level 1 Fighter, plus:
 Level: 20
+Subclass: Champion (changes no numbers)
 Ability Score Improvements (the Fighter has them at levels 4, 6, 8, 12, 14 and 16): each is +1 Dexterity and +1 Constitution
 
 EXPECTED
@@ -577,6 +582,70 @@ AC:                    16   (Chain Mail)
 From the Features table, row 20:  Second Wind 4, Weapon Mastery 6. The Features list includes Three Extra Attacks and Epic Boon.
 ```
 
+## Bard, level 3 (Human, Soldier, College of Lore)
+
+Status: drafted by the Agent on Nov 30, not verified by the Developer.
+
+```
+Edition: 2024   Species: Human   Background: Soldier   Class: Bard   Level: 3
+Subclass: College of Lore (Bonus Proficiencies: three skills of the player's choice)
+Base scores:            STR 8    DEX 14   CON 13   INT 10   WIS 12   CHA 15
+Background bonus:       +2 DEX, +1 CON
+Bard skills picked (3): Performance, Persuasion, Deception
+Human free skill (Skillful): Perception
+Lore skills picked (3): Insight, Stealth, Arcana
+Soldier gives: Athletics, Intimidation
+Equipment option A: Leather Armor
+
+EXPECTED
+Final scores:           STR 8    DEX 16   CON 14   INT 10   WIS 12   CHA 15
+Modifiers:              STR -1   DEX +3   CON +2   INT 0    WIS +1   CHA +2
+Proficiency bonus:      +2
+Saving throws:          DEX +5   CHA +4   (the Bard's proficient saves); STR -1, CON +2, INT 0, WIS +1
+
+Skills (nine are proficient):
+  Arcana: +2 (Lore)   Athletics: +1   Deception: +4   Insight: +3 (Lore)   Intimidation: +4   Perception: +3
+  Performance: +4   Persuasion: +4   Stealth: +5 (Lore)
+  Not proficient: Acrobatics +3, Animal Handling +1, History 0, Investigation 0, Medicine +1, Nature 0, Religion 0,
+  Sleight of Hand +3, Survival +1
+
+AC:                    14   (Leather Armor: 11 + 3 Dex)
+HP:                    24   (d8: 8 + 2, then 2 levels of 5 + 2)
+Hit dice:              3d8
+From the Features table, row 3: Bardic Die D6, 2 cantrips, 6 prepared spells, spell slots 4 / 2. Spell save DC 12, attack +4.
+```
+
+The sheet does not let a Lore pick be a skill the character already has (Athletics, Intimidation, Perception, Performance,
+Persuasion, Deception here), and it waits until exactly three are chosen.
+
+## Cleric, level 5 (Human, Acolyte, Life Domain)
+
+Status: drafted by the Agent on Nov 30, not verified by the Developer.
+
+```
+Edition: 2024   Species: Human   Background: Acolyte   Class: Cleric   Level: 5
+Divine Order: Protector   Subclass: Life Domain
+Base scores:            STR 10   DEX 8    CON 13   INT 12   WIS 15   CHA 14
+Background bonus:       +2 WIS, +1 CHA
+Level 4 Ability Score Improvement: +2 Wisdom
+Cleric skills picked (2): History, Medicine      Human free skill: Perception      Acolyte gives: Insight, Religion
+Equipment option A: Chain Shirt and Shield
+
+EXPECTED
+Final scores:           STR 10   DEX 8    CON 13   INT 12   WIS 19   CHA 15     (WIS 15 + 2 + 2 = 19)
+Modifiers:              STR 0    DEX -1   CON +1   INT +1   WIS +4   CHA +2
+Proficiency bonus:      +3
+Saving throws:          WIS +7   CHA +5   (the Cleric's proficient saves)
+AC:                    14   (Chain Shirt: 13 + Dex -1 = 12, plus 2 for the Shield)
+HP:                    33   (d8: 8 + 1, then 4 levels of 5 + 1)
+Hit dice:              5d8
+Spell save DC:         15   (8 + 3 + 4)       Spell attack bonus: +7
+From the Features table, row 5: 4 cantrips, 9 prepared spells, slots 4 / 3 / 2.
+Always prepared by the Life Domain at Cleric level 5 (they do not count against the 9):
+  Bless, Cure Wounds, Aid, Lesser Restoration, Mass Healing Word, Revivify
+  (the SRD's Life Domain Spells table: level 3 Aid, Bless, Cure Wounds, Lesser Restoration; level 5 Mass Healing Word, Revivify)
+```
+
 ## Known limits of levels above 1 (Nov 16)
 
-The sheet shows these numbers for any level from 1 to 20. Some class features also change numbers, and they are shown as text but not yet added to the sheet. The sheet names the ones a character has under "These features can change numbers but are not calculated yet": Fighting Style, Expertise gained after the Rogue's level 1, Jack of All Trades, Aura of Protection, Fast Movement, Unarmored Movement, Reliable Talent, Slippery Mind, Disciplined Survivor, Primal Champion, Body and Mind, and Scholar. Subclasses are not in yet. The Warlock can pick only the five invocations the catalog holds, even when the table allows more.
+The sheet shows these numbers for any level from 1 to 20. Some class features also change numbers, and they are shown as text but not yet added to the sheet. The sheet names the ones a character has under "These features can change numbers but are not calculated yet": Fighting Style, Expertise gained after the Rogue's level 1, Jack of All Trades, Aura of Protection, Fast Movement, Unarmored Movement, Reliable Talent, Slippery Mind, Disciplined Survivor, Primal Champion, Body and Mind, and Scholar. Subclass features that change numbers but are not calculated are named in the same warning: Second-Story Work (the Thief's Climb Speed), Additional Fighting Style, Evocation Savant (free spellbook spells) and Circle of the Land Spells (the land is chosen after each rest). The Warlock can pick only the five invocations the catalog holds, even when the table allows more.

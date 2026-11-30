@@ -5,7 +5,8 @@
 import type { Catalog } from '../catalog/types'
 import type { Character } from './character'
 import { improvementLevels, invocationLimit } from './classLevels'
-import { chosenOrder, proficientSkillNames } from './classOptions'
+import { baseProficientSkillNames, chosenOrder, proficientSkillNames } from './classOptions'
+import { SKILL_NAMES } from './skills'
 import { spellLimits, spellOptions, spellbookOptions } from './spells'
 
 export interface ReconcileResult {
@@ -77,6 +78,28 @@ export function reconcileCharacter(character: Character, catalog: Catalog): Reco
     }
     if (dropped.length > 0) removed.push(`Ability Score Improvements for levels the character no longer has: ${dropped.join(', ')}`)
     next.abilityImprovements = kept
+  }
+
+  // The subclass must be one the class offers, and the character must have reached the class's subclass level.
+  if (next.subclassId !== undefined) {
+    const offered = classEntry?.subclasses?.find((subclass) => subclass.id === next.subclassId)
+    if (offered === undefined) {
+      removed.push(`the subclass "${next.subclassId}", which the class does not offer`)
+      next.subclassId = undefined
+    } else if (classEntry !== undefined && next.level < classEntry.subclassLevel) {
+      removed.push(`the ${offered.name} subclass, which the character does not have until level ${classEntry.subclassLevel}`)
+      next.subclassId = undefined
+    }
+  }
+
+  // The skills a subclass lets the player choose: only for a subclass that gives them, known, different, not already
+  // proficient, and no more than it allows.
+  if ((next.subclassSkills ?? []).length > 0) {
+    const bonus = classEntry?.subclasses?.find((subclass) => subclass.id === next.subclassId)?.bonusSkills
+    const already = baseProficientSkillNames(next, catalog)
+    const { kept, dropped } = keepValid(next.subclassSkills ?? [], (skill) => SKILL_NAMES.includes(skill) && !already.includes(skill), bonus?.count ?? 0, (skill) => skill)
+    if (dropped.length > 0) removed.push(`subclass skills no longer available: ${dropped.join(', ')}`)
+    next.subclassSkills = kept
   }
 
   // The order (Divine Order, Primal Order) must be one the chosen class offers.

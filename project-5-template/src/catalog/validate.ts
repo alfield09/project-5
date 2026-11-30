@@ -317,6 +317,75 @@ function levelErrors(raw: Raw): string[] {
   return errors
 }
 
+const SLUG = /^[a-z0-9][a-z0-9-]*$/
+
+/** The subclasses of a class: ids, names, features at or after the class's subclass level, and the optional effects. */
+function subclassErrors(raw: Raw): string[] {
+  if (raw.subclasses === undefined) return []
+  if (!Array.isArray(raw.subclasses) || raw.subclasses.length === 0) return ['subclasses must be a non-empty list']
+
+  const errors: string[] = []
+  const subclassLevel = typeof raw.subclassLevel === 'number' ? raw.subclassLevel : 1
+  const seen = new Set<string>()
+  raw.subclasses.forEach((subclass, index) => {
+    const label = `subclasses[${index}]`
+    if (!isRecord(subclass)) {
+      errors.push(`${label} must be an object`)
+      return
+    }
+    if (typeof subclass.id !== 'string' || !SLUG.test(subclass.id)) errors.push(`${label}.id must use lowercase letters, digits and dashes`)
+    else if (seen.has(subclass.id)) errors.push(`${label}.id "${subclass.id}" is used by an earlier subclass`)
+    else seen.add(subclass.id)
+    for (const field of ['name', 'description']) {
+      const problem = text(subclass[field], `${label}.${field}`)
+      if (problem) errors.push(problem)
+    }
+
+    const features = subclass.features
+    if (!Array.isArray(features) || features.length === 0) errors.push(`${label}.features must be a non-empty list`)
+    else {
+      const names = new Set<string>()
+      features.forEach((feature, at) => {
+        const valid =
+          isRecord(feature) &&
+          Number.isInteger(feature.level) &&
+          (feature.level as number) >= subclassLevel &&
+          (feature.level as number) <= 20 &&
+          typeof feature.name === 'string' &&
+          feature.name !== '' &&
+          typeof feature.text === 'string' &&
+          feature.text.length >= 20
+        if (!valid) return void errors.push(`${label}.features[${at}] needs a level from ${subclassLevel} to 20, a name and its text`)
+        const key = `${feature.level}:${feature.name}`
+        if (names.has(key)) errors.push(`${label}.features[${at}] repeats "${feature.name}" at level ${feature.level}`)
+        names.add(key)
+      })
+    }
+
+    const hp = subclass.hitPointBonus
+    if (hp !== undefined && !(isRecord(hp) && wholeNumber(hp.base) && wholeNumber(hp.perLevelAfter))) errors.push(`${label}.hitPointBonus needs whole numbers base and perLevelAfter`)
+    const defense = subclass.unarmoredDefense
+    if (defense !== undefined && !(isRecord(defense) && isAbility(defense.ability) && typeof defense.shieldAllowed === 'boolean')) {
+      errors.push(`${label}.unarmoredDefense needs an ability and a shieldAllowed true or false`)
+    }
+    const skills = subclass.bonusSkills
+    if (skills !== undefined && !(isRecord(skills) && Number.isInteger(skills.count) && (skills.count as number) >= 1 && (skills.count as number) <= 6)) {
+      errors.push(`${label}.bonusSkills needs a count from 1 to 6`)
+    }
+    const spells = subclass.alwaysPrepared
+    if (spells !== undefined) {
+      const ok =
+        Array.isArray(spells) &&
+        spells.length > 0 &&
+        spells.every(
+          (row) => isRecord(row) && Number.isInteger(row.level) && (row.level as number) >= 1 && (row.level as number) <= 20 && Array.isArray(row.spells) && row.spells.length > 0 && row.spells.every((id) => typeof id === 'string' && id !== ''),
+        )
+      if (!ok) errors.push(`${label}.alwaysPrepared must be a list of { level, spells } with spell ids`)
+    }
+  })
+  return errors
+}
+
 function classErrors(raw: Raw, armor: Armor[]): string[] {
   const errors = [
     text(raw.primaryAbility, 'primaryAbility'),
@@ -334,7 +403,7 @@ function classErrors(raw: Raw, armor: Armor[]): string[] {
   }
 
   const result = errors.filter((error): error is string => error !== undefined)
-  result.push(...equipmentErrors(raw.startingEquipment, armor), ...classFeatureErrors(raw), ...levelErrors(raw))
+  result.push(...equipmentErrors(raw.startingEquipment, armor), ...classFeatureErrors(raw), ...levelErrors(raw), ...subclassErrors(raw))
   if (raw.spellcasting !== undefined) result.push(...spellcastingErrors(raw.spellcasting))
   return result
 }

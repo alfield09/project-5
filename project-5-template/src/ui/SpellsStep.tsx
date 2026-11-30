@@ -5,7 +5,9 @@ import { useCatalog } from '../catalog/catalogContext'
 import type { Spell } from '../catalog/types'
 import type { Character } from '../engine/character'
 import { chosenOrder } from '../engine/classOptions'
-import { countPicks, spellLimits, spellOptions, spellbookOptions } from '../engine/spells'
+import { activeSubclass } from '../engine/classOptions'
+import { alwaysPreparedUpTo } from '../engine/classLevels'
+import { countPicks, pickedSpells, spellLimits, spellOptions, spellbookOptions } from '../engine/spells'
 import { levelLabel, leveledSpellsLabel } from './labels'
 import SpellDetails from './SpellDetails'
 
@@ -60,6 +62,8 @@ export default function SpellsStep({ character, onChange }: Props) {
   }
 
   const hasBook = limits.spellbook !== undefined
+  const subclass = activeSubclass(character, catalog)
+  const alwaysNames = pickedSpells(alwaysPreparedUpTo(subclass, character.level), catalog).map((spell) => spell.name)
   const leveled = leveledSpellsLabel(limits.maxSpellLevel)
   const bookOptions = spellbookOptions(classEntry, catalog, character.level)
   const options = spellOptions(classEntry, catalog, bookPicks, order, character.level)
@@ -106,6 +110,12 @@ export default function SpellsStep({ character, onChange }: Props) {
         <span>{leveled.charAt(0).toUpperCase() + leveled.slice(1)}: {counts.spells} of {limits.spells} chosen.</span>
         {hasBook && bookPicks.length === 0 && <span> Fill your spellbook first to prepare {leveled}.</span>}
       </p>
+
+      {subclass && alwaysNames.length > 0 && (
+        <p className="option-text">
+          {subclass.name} always prepares: {alwaysNames.join(', ')}. These do not count against your limits.
+        </p>
+      )}
 
       <ul className="spell-options" aria-label={`${classEntry.name} spells`}>
         {options.map((spell) => {

@@ -1,6 +1,7 @@
 // The character sheet: shows what the engine calculates. No calculation happens here (spec.md, Structure rules).
 import { useMemo, type CSSProperties } from 'react'
 import { useCatalog } from '../catalog/catalogContext'
+import { activeSubclass } from '../engine/classOptions'
 import { ABILITIES, type Ability } from '../engine/abilityScores'
 import type { Character } from '../engine/character'
 import { deriveCharacter } from '../engine/derive'
@@ -18,6 +19,7 @@ export default function SheetPanel({ character, onRoll, printing = false }: { ch
   const species = catalog.species.find((entry) => entry.id === character.speciesId)
   const classEntry = catalog.classes.find((entry) => entry.id === character.classId)
   const background = catalog.backgrounds.find((entry) => entry.id === character.backgroundId)
+  const subclass = activeSubclass(character, catalog)
   const title =
     species && classEntry ? `${species.name} ${classEntry.name}, level ${character.level}` : 'New character'
 
@@ -27,6 +29,7 @@ export default function SheetPanel({ character, onRoll, printing = false }: { ch
       {character.name && <p className="sheet-name">{character.name}</p>}
       <p className="sheet-title">{title}</p>
       {background && <p className="sheet-background">Background: {background.name}</p>}
+      {subclass && <p className="sheet-background">Subclass: {subclass.name}</p>}
 
       {!result.ok && (
         <div role="status">
@@ -247,7 +250,10 @@ function SheetNumbers({
             <li key={`${feature.level}-${feature.name}`}>
               <details open={printing ? true : undefined}>
                 <summary>
-                  <strong>{feature.name}</strong> <span className="tag">Level {feature.level}</span>
+                  <strong>{feature.name}</strong> <span className="tag">
+                    Level {feature.level}
+                    {feature.subclass ? ` · ${feature.subclass}` : ''}
+                  </span>
                 </summary>
                 {feature.text.split('\n').map((paragraph, index) => (
                   <p key={index}>{paragraph}</p>

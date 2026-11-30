@@ -36,6 +36,8 @@ export interface Character {
   classSkills: string[] // the skills picked from the class's list
   speciesSkills: string[] // skills of the player's choice from the species, for example the Human's Skillful
   orderId?: string // the Cleric's Divine Order or the Druid's Primal Order
+  subclassId?: string // the subclass, chosen from the class's subclass level
+  subclassSkills?: string[] // the skills a subclass lets the player choose (College of Lore)
   invocationIds?: string[] // the Warlock's Eldritch Invocations
   expertiseSkills?: string[] // the Rogue's Expertise skills
   toolIds?: string[] // tools picked from the catalog (Bard, Monk)
@@ -64,7 +66,8 @@ export interface Derived {
   spellcasting?: { ability: Ability; saveDc: number; attackBonus: number; slots: number[]; pact?: boolean } // slots[0] is level 1; a Warlock's slots are all of one level
   level: number
   hitDie: number
-  features: ClassFeature[] // the class's features gained by this level, with their SRD text
+  subclass?: { name: string; alwaysPrepared: string[] } // the subclass, and the spell ids it always has prepared by this level
+  features: ClassFeature[] // the class's and the subclass's features gained by this level, with their SRD text
   classColumns: Record<string, string> // the class's own numbers at this level, for example Rages: 3
   warnings: string[] // legal but costly choices, such as armor the class is not trained in
 }

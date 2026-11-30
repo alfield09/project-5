@@ -91,7 +91,7 @@ Approved for the MVP:
    - The sheet lists the class's features with their SRD text (collapsed on screen, expanded in print) and the class's own numbers (Rages, Sneak Attack and so on), plus hit dice.
    - Lowering the level, or changing class, removes the choices that no longer fit (improvements, spells, invocations, spellbook) with a notice. Everything is saved and kept in character files.
    - Known limits: class features that change numbers are shown as text but not added (the sheet names them in a warning): Fighting Style, Expertise gained after the Rogue's level 1, Jack of All Trades, Aura of Protection, Fast Movement, Unarmored Movement, Reliable Talent, Slippery Mind, Disciplined Survivor, Primal Champion, Body and Mind, Scholar. The Sorcerer's "Creating Spell Slots" table and the Druid's "Beast Shapes" table are not in the feature text. Mystic Arcanum is text only.
-   - Not built yet: subclasses (the one SRD subclass per class at level 3), and the numbers the features above change.
+   - Subclasses are in (item 13). Not built yet: the numbers the features above change.
 
 12. **Content packs (approved Nov 30: option 1, import and export only).** A player can load a JSON file of custom species, backgrounds and spells. The Developer's decisions: those three kinds only; removing a pack, or opening a character without its pack, clears the choices that used it with a notice; character files do not carry packs. The format and limits are in `content-packs.md`.
    - A pack says who it is from and under what license (id, name, license, url and attribution are required). The loader refuses a pack without them, and the attribution is shown in the credits and on the printed sheet while the pack is loaded.
@@ -101,6 +101,13 @@ Approved for the MVP:
    - Loading a pack with the same id replaces the old one. Packs are kept in the browser, can be removed, and a pack can be downloaded again as the same file. A "Download an example pack" button gives a working starting point (a test loads it on every run).
    - The builder lists show a pack's species and backgrounds with the pack's name. Pack spells appear in the spell picker for the classes they name and get the save DC and attack button like any spell.
    - Not in packs yet: classes, subclasses, armor, tools, invocations, and an in-page form for creating entries.
+
+13. **Subclasses (approved Nov 30).** From level 3 the player must choose the class's subclass; the sheet shows no numbers until they do. The SRD has exactly one subclass per class (Path of the Berserker, College of Lore, Life Domain, Circle of the Land, Champion, Warrior of the Open Hand, Oath of Devotion, Hunter, Thief, Draconic Sorcery, Fiend Patron, Evoker), so the choice is one click; the catalog holds each class's subclasses as a list so more (homebrew) can be added later. The Developer's decisions: calculate all three kinds of effect, and require the choice.
+   - Each subclass has a tagline and description, and its features with their SRD text. They are listed with the class's features in level order, marked with the subclass's name, and the sheet shows "Subclass: <name>".
+   - Calculated: **Draconic Resilience** (Sorcerer) adds 3 to the Hit Point maximum at level 3 and 1 for each level after, and with no armor sets armor class to 10 + Dexterity + Charisma (the better of that and 10 + Dexterity; worn armor is used instead). **College of Lore** (Bard) lets the player pick three skills they are not already proficient in, which become proficient. **Always-prepared spells** (Life Domain, Oath of Devotion, Fiend Patron, Draconic Sorcery) are listed under "Always prepared (<subclass>)" on the Spells tab, as the class reaches the levels in the SRD's tables, and the spell step says they do not count against the limits.
+   - Text only, and named in the "not calculated yet" warning when they could change a number: Second-Story Work (Climb Speed), Additional Fighting Style, Evocation Savant (free spellbook spells) and Circle of the Land Spells (the land type is chosen after each rest; its four tables are written out in the feature text).
+   - Lowering the level below 3, or changing class, clears the subclass (and Lore's skills) with a notice. A subclass and its skills are saved and kept in character files.
+   - Not in packs yet.
 
 Provisional (not yet approved): roll history survives a reload; the sheet uses three columns on wide screens and one column on a phone.
 

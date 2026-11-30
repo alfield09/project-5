@@ -1,6 +1,6 @@
 // What a class gains at each level, read from the class's Features table (SRD 5.2.1) in the catalog.
 // Pure functions, no UI code.
-import type { ClassEntry, ClassFeature, ClassLevel } from '../catalog/types'
+import type { ClassEntry, ClassFeature, ClassLevel, Subclass } from '../catalog/types'
 
 export const MAX_LEVEL = 20
 
@@ -23,6 +23,32 @@ export function improvementLevels(classEntry: ClassEntry | undefined, level: num
 export function featuresUpTo(classEntry: ClassEntry | undefined, level: number): ClassFeature[] {
   if (classEntry === undefined) return []
   return classEntry.features.filter((feature) => feature.level <= level)
+}
+
+/** True when the class offers subclasses and the character has reached the level at which one must be chosen. */
+export function subclassRequired(classEntry: ClassEntry | undefined, level: number): boolean {
+  return classEntry !== undefined && (classEntry.subclasses?.length ?? 0) > 0 && level >= classEntry.subclassLevel
+}
+
+/**
+ * The class's features and the subclass's, up to this level, in level order (the class's first at the same level).
+ * A subclass feature carries the subclass's name so the sheet can say where it comes from.
+ */
+export function allFeaturesUpTo(classEntry: ClassEntry | undefined, subclass: Subclass | undefined, level: number): ClassFeature[] {
+  const fromSubclass = (subclass?.features ?? []).filter((feature) => feature.level <= level).map((feature) => ({ ...feature, subclass: subclass?.name }))
+  return [...featuresUpTo(classEntry, level), ...fromSubclass].sort((a, b) => a.level - b.level)
+}
+
+/** The Hit Point maximum bonus a subclass gives at this level: its base at the subclass level, then more for each level after. */
+export function subclassHitPoints(subclass: Subclass | undefined, subclassLevel: number, level: number): number {
+  const bonus = subclass?.hitPointBonus
+  return bonus === undefined || level < subclassLevel ? 0 : bonus.base + bonus.perLevelAfter * (level - subclassLevel)
+}
+
+/** The ids of the spells the subclass always has prepared by this class level, without repeats. */
+export function alwaysPreparedUpTo(subclass: Subclass | undefined, level: number): string[] {
+  const ids = (subclass?.alwaysPrepared ?? []).filter((row) => row.level <= level).flatMap((row) => row.spells)
+  return [...new Set(ids)]
 }
 
 /**
@@ -63,12 +89,19 @@ const NOT_CALCULATED = new Set([
   'Body and Mind',
   'Scholar',
   'Fighting Style',
+  // subclass features
+  'Second-Story Work', // a Climb Speed
+  'Additional Fighting Style',
+  'Evocation Savant', // free spells in the spellbook
+  'Circle of the Land Spells', // spells prepared by land type
 ])
 
 /** Names of the features gained by this level that can change numbers but are not calculated yet, without repeats. */
-export function featuresNotCalculated(classEntry: ClassEntry | undefined, level: number): string[] {
+export function featuresNotCalculated(classEntry: ClassEntry | undefined, level: number, subclass?: Subclass): string[] {
   if (classEntry === undefined) return []
   const names: string[] = []
+  const fromSubclass = (subclass?.features ?? []).filter((feature) => feature.level <= level).map((feature) => feature.name)
+  for (const name of fromSubclass) if (NOT_CALCULATED.has(name) && !names.includes(name)) names.push(name)
   for (const row of classEntry.levels.filter((entry) => entry.level <= level)) {
     for (const name of row.features) {
       const base = name.replace(/ \(.*\)$/, '')

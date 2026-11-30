@@ -94,6 +94,32 @@ export interface ClassFeature {
   level: number
   name: string
   text: string
+  subclass?: string // set on the sheet's feature list for a feature that comes from the subclass, to name it
+}
+
+/** Spells a subclass always has prepared once the class reaches a level (for example the Life Domain's). */
+export interface SubclassSpells {
+  level: number // the class level at which these become prepared
+  spells: string[] // spell ids
+}
+
+/**
+ * A subclass: a specialty a class chooses at its subclass level. The effects below are the ones the sheet calculates;
+ * every other effect is in the text of the features.
+ */
+export interface Subclass {
+  id: string
+  name: string
+  description: string
+  features: ClassFeature[]
+  /** Hit Point maximum bonus: `base` when the subclass is gained, then `perLevelAfter` for each class level after that. */
+  hitPointBonus?: { base: number; perLevelAfter: number }
+  /** Armor class without armor is 10 + Dexterity + this ability (Draconic Sorcery). */
+  unarmoredDefense?: { ability: Ability; shieldAllowed: boolean }
+  /** Skills of the player's choice that the subclass makes proficient (College of Lore). */
+  bonusSkills?: { count: number }
+  /** Spells that are always prepared and do not count against the class's prepared spells. */
+  alwaysPrepared?: SubclassSpells[]
 }
 
 /** One starting equipment package a class offers at level 1 (SRD: "Choose Starting Equipment"). */
@@ -153,6 +179,7 @@ export interface ClassEntry extends EntryBase {
   spellcasting?: Spellcasting
   levels: ClassLevel[] // levels 1 to 20, in order
   features: ClassFeature[] // the descriptions of the features the table names
+  subclasses?: Subclass[] // the subclasses the class can choose at its subclass level
 }
 
 export interface Catalog {
