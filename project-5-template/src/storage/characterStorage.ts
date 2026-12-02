@@ -1,7 +1,17 @@
 // Saves and loads the character in the browser, on this device only (no accounts, no server).
 // Anything read back is checked before use, because stored text can be old, edited or damaged.
 import { ABILITIES, type Ability, type ScoreMethod } from '../engine/abilityScores'
-import { MAX_NAME_LENGTH, type AbilityImprovement, type BackgroundBonus, type Character } from '../engine/character'
+import {
+  DAMAGE_PATTERN,
+  MAX_CUSTOM_WEAPONS,
+  MAX_MAGIC_BONUS,
+  MAX_NAME_LENGTH,
+  WEAPON_PROPERTIES,
+  type AbilityImprovement,
+  type BackgroundBonus,
+  type Character,
+  type CustomWeapon,
+} from '../engine/character'
 
 export const STORAGE_KEY = 'sheetforge.character'
 const FORMAT_VERSION = 1
@@ -76,7 +86,7 @@ function isRecord(value: unknown): value is Raw {
 const SCORE_METHODS: ScoreMethod[] = ['standardArray', 'pointBuy', 'roll', 'manual']
 
 /** Optional lists of ids and skill names kept in the character record. */
-const LIST_FIELDS = ['spellIds', 'spellbookIds', 'invocationIds', 'expertiseSkills', 'toolIds', 'subclassSkills'] as const
+const LIST_FIELDS = ['spellIds', 'spellbookIds', 'invocationIds', 'expertiseSkills', 'toolIds', 'subclassSkills', 'weaponIds', 'masteredWeaponIds'] as const
 
 const isAbility = (value: unknown): value is Ability => (ABILITIES as readonly unknown[]).includes(value)
 const isTextList = (value: unknown): value is string[] => Array.isArray(value) && value.every((item) => typeof item === 'string')
@@ -104,6 +114,34 @@ function improvementsProblem(value: unknown): string | undefined {
   return undefined
 }
 
+const isDamage = (value: unknown): value is string => typeof value === 'string' && DAMAGE_PATTERN.test(value)
+const isNonEmptyText = (value: unknown, max: number): value is string => typeof value === 'string' && value.trim() !== '' && value.length <= max
+
+/** True if the value is a sound hand-entered weapon: every field the right kind, versatile damage exactly when Versatile. */
+function isCustomWeapon(value: unknown): value is CustomWeapon {
+  if (!isRecord(value)) return false
+  const properties = value.properties
+  if (!Array.isArray(properties) || !properties.every((name) => (WEAPON_PROPERTIES as readonly unknown[]).includes(name))) return false
+  const versatile = properties.includes('versatile')
+  return (
+    isNonEmptyText(value.id, MAX_NAME_LENGTH) &&
+    isNonEmptyText(value.name, MAX_NAME_LENGTH) &&
+    (value.category === 'simple' || value.category === 'martial') &&
+    (value.kind === 'melee' || value.kind === 'ranged') &&
+    isDamage(value.damage) &&
+    isNonEmptyText(value.damageType, MAX_NAME_LENGTH) &&
+    (versatile ? isDamage(value.versatileDamage) : value.versatileDamage === undefined) &&
+    (value.magicBonus === undefined || isWholeNumber(value.magicBonus, 1, MAX_MAGIC_BONUS))
+  )
+}
+
+/** Problem with the saved hand-entered weapons, or undefined if they are sound. */
+function customWeaponsProblem(value: unknown): string | undefined {
+  if (value === undefined) return undefined
+  if (!Array.isArray(value) || value.length > MAX_CUSTOM_WEAPONS || !value.every(isCustomWeapon)) return 'customWeapons'
+  return new Set(value.map((weapon) => weapon.id)).size === value.length ? undefined : 'customWeapons'
+}
+
 /** Check a value read from storage and, if it is sound, return a clean Character with only the known fields. */
 export function validateCharacter(raw: unknown): { ok: true; character: Character } | { ok: false; reason: string } {
   if (!isRecord(raw)) return { ok: false, reason: 'the saved character is not an object' }
@@ -111,7 +149,7 @@ export function validateCharacter(raw: unknown): { ok: true; character: Characte
   const problems: string[] = []
   if (raw.edition !== '2014' && raw.edition !== '2024') problems.push('edition')
   if (!isWholeNumber(raw.level, 1, 20)) problems.push('level')
-  for (const field of ['speciesId', 'backgroundId', 'classId', 'equipmentOptionId', 'orderId', 'subclassId']) {
+  for (const field of ['speciesId', 'backgroundId', 'classId', 'equipmentOptionId', 'orderId', 'subclassId', 'fightingStyleId']) {
     if (raw[field] !== undefined && typeof raw[field] !== 'string') problems.push(field)
   }
   if (raw.name !== undefined && !(typeof raw.name === 'string' && raw.name.length <= MAX_NAME_LENGTH)) problems.push('name')
@@ -135,6 +173,8 @@ export function validateCharacter(raw: unknown): { ok: true; character: Characte
   if (bonusProblem) problems.push(bonusProblem)
   const improvementProblem = improvementsProblem(raw.abilityImprovements)
   if (improvementProblem) problems.push(improvementProblem)
+  const weaponsProblem = customWeaponsProblem(raw.customWeapons)
+  if (weaponsProblem) problems.push(weaponsProblem)
 
   if (raw.scoreMethod !== undefined && !SCORE_METHODS.includes(raw.scoreMethod as ScoreMethod)) problems.push('scoreMethod')
 
@@ -153,7 +193,7 @@ export function validateCharacter(raw: unknown): { ok: true; character: Characte
     classSkills: raw.classSkills as string[],
     speciesSkills: raw.speciesSkills as string[],
   }
-  for (const field of ['name', 'speciesId', 'backgroundId', 'classId', 'equipmentOptionId', 'orderId', 'subclassId'] as const) {
+  for (const field of ['name', 'speciesId', 'backgroundId', 'classId', 'equipmentOptionId', 'orderId', 'subclassId', 'fightingStyleId'] as const) {
     if (raw[field] !== undefined) character[field] = raw[field] as string
   }
   for (const field of LIST_FIELDS) {
@@ -165,6 +205,20 @@ export function validateCharacter(raw: unknown): { ok: true; character: Characte
     character.abilityImprovements = Object.fromEntries(
       Object.entries(raw.abilityImprovements as Record<string, AbilityImprovement>).map(([at, pick]) => [at, { mode: pick.mode, abilities: [...pick.abilities] }]),
     )
+  }
+  if (raw.customWeapons !== undefined) {
+    // Copy only the known fields of each weapon.
+    character.customWeapons = (raw.customWeapons as CustomWeapon[]).map((weapon) => ({
+      id: weapon.id,
+      name: weapon.name,
+      category: weapon.category,
+      kind: weapon.kind,
+      damage: weapon.damage,
+      damageType: weapon.damageType,
+      properties: [...weapon.properties],
+      ...(weapon.versatileDamage === undefined ? {} : { versatileDamage: weapon.versatileDamage }),
+      ...(weapon.magicBonus === undefined ? {} : { magicBonus: weapon.magicBonus }),
+    }))
   }
   if (raw.scoreMethod !== undefined) character.scoreMethod = raw.scoreMethod as ScoreMethod
   if (rolled !== undefined) character.rolledScores = rolled as number[]

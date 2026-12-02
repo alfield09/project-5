@@ -1,8 +1,9 @@
 // Checks catalog entries loaded from JSON. JSON is not type checked, so every entry is verified here.
 // A bad entry is skipped with a message that names it; the rest still load (spec.md, item 6).
 import { ABILITIES } from '../engine/abilityScores'
+import { DAMAGE_PATTERN, WEAPON_PROPERTIES } from '../engine/character'
 import { SKILL_NAMES } from '../engine/skills'
-import type { Armor, Background, Catalog, ClassEntry, Invocation, SourceRecord, Species, Spell, Tool } from './types'
+import type { Armor, Background, Catalog, ClassEntry, Feat, Invocation, SourceRecord, Species, Spell, Tool, Weapon } from './types'
 
 type Raw = Record<string, unknown>
 
@@ -90,6 +91,45 @@ function armorErrors(raw: Raw): string[] {
   return errors.filter((error): error is string => error !== undefined)
 }
 
+function weaponErrors(raw: Raw): string[] {
+  const errors = [text(raw.damageType, 'damageType'), text(raw.mastery, 'mastery')]
+  if (raw.category !== 'simple' && raw.category !== 'martial') errors.push('category must be simple or martial')
+  if (raw.kind !== 'melee' && raw.kind !== 'ranged') errors.push('kind must be melee or ranged')
+  if (typeof raw.damage !== 'string' || !DAMAGE_PATTERN.test(raw.damage)) errors.push('damage must be dice such as "1d8" or a whole number')
+
+  const properties = raw.properties
+  if (!Array.isArray(properties) || !properties.every((name) => (WEAPON_PROPERTIES as readonly string[]).includes(name as string))) {
+    errors.push(`properties must be a list of: ${WEAPON_PROPERTIES.join(', ')}`)
+  } else {
+    // Versatile weapons need the two-handed damage, and nothing else may have it.
+    const versatile = properties.includes('versatile')
+    if (versatile !== (raw.versatileDamage !== undefined)) errors.push('versatileDamage must be given exactly when the weapon has the versatile property')
+    if (versatile && (typeof raw.versatileDamage !== 'string' || !DAMAGE_PATTERN.test(raw.versatileDamage))) errors.push('versatileDamage must be dice such as "1d8"')
+    // Ammunition and Thrown weapons have a range.
+    if ((properties.includes('ammunition') || properties.includes('thrown')) && raw.range === undefined) errors.push('a weapon with ammunition or thrown needs a range')
+  }
+  if (raw.range !== undefined) {
+    const range = raw.range
+    if (!isRecord(range) || positiveNumber(range.normal, 'range.normal') || positiveNumber(range.long, 'range.long')) errors.push('range needs positive numbers normal and long')
+  }
+  return errors.filter((error): error is string => error !== undefined)
+}
+
+function featErrors(raw: Raw): string[] {
+  const errors = [text(raw.description, 'description')]
+  if (raw.category !== 'fighting-style') errors.push('category must be fighting-style')
+  if (raw.rangedAttackBonus !== undefined) errors.push(positiveNumber(raw.rangedAttackBonus, 'rangedAttackBonus'))
+  if (raw.armorClassBonus !== undefined) errors.push(positiveNumber(raw.armorClassBonus, 'armorClassBonus'))
+  if (raw.damageNote !== undefined) {
+    const note = raw.damageNote
+    const propertiesOk = isRecord(note) && Array.isArray(note.anyProperty) && note.anyProperty.length > 0 && note.anyProperty.every((name) => (WEAPON_PROPERTIES as readonly unknown[]).includes(name))
+    if (!isRecord(note) || !propertiesOk || text(note.text, 'text') || (note.kind !== undefined && note.kind !== 'melee' && note.kind !== 'ranged')) {
+      errors.push('damageNote needs text, a list of weapon properties, and optionally kind melee or ranged')
+    }
+  }
+  return errors.filter((error): error is string => error !== undefined)
+}
+
 function spellErrors(raw: Raw): string[] {
   const errors = [
     text(raw.school, 'school'),
@@ -135,7 +175,7 @@ function spellcastingErrors(value: unknown): string[] {
   return errors.filter((error): error is string => error !== undefined)
 }
 
-function equipmentErrors(value: unknown, armor: Armor[]): string[] {
+function equipmentErrors(value: unknown, armor: Armor[], weapons: Weapon[]): string[] {
   if (!Array.isArray(value) || value.length === 0) return ['startingEquipment must be a list of options']
   const errors: string[] = []
   const seen = new Set<string>()
@@ -151,6 +191,17 @@ function equipmentErrors(value: unknown, armor: Armor[]): string[] {
       if (found === undefined || found.category === 'shield') errors.push(`starting equipment option ${option.id}: unknown armor "${String(option.armorId)}"`)
     }
     if (option.shield !== undefined && typeof option.shield !== 'boolean') errors.push(`starting equipment option ${option.id}: shield must be true or false`)
+    if (option.weapons !== undefined) {
+      if (!Array.isArray(option.weapons)) {
+        errors.push(`starting equipment option ${option.id}: weapons must be a list of { id, count }`)
+        continue
+      }
+      for (const item of option.weapons) {
+        const known = isRecord(item) && weapons.some((weapon) => weapon.id === item.id)
+        if (!known) errors.push(`starting equipment option ${option.id}: unknown weapon "${isRecord(item) ? String(item.id) : String(item)}"`)
+        else if (!Number.isInteger(item.count) || (item.count as number) < 1) errors.push(`starting equipment option ${option.id}: weapon "${String(item.id)}" needs a count of 1 or more`)
+      }
+    }
   }
   return errors
 }
@@ -229,8 +280,25 @@ function classFeatureErrors(raw: Raw): string[] {
     if (!isRecord(invocations)) errors.push('invocations must be an object')
     else errors.push(text(invocations.label, 'invocations.label'), positiveNumber(invocations.count, 'invocations.count'))
   }
+  if (raw.fightingStyle !== undefined) {
+    errors.push(isRecord(raw.fightingStyle) && Number.isInteger(raw.fightingStyle.level) && (raw.fightingStyle.level as number) >= 1 && (raw.fightingStyle.level as number) <= 20 ? undefined : 'fightingStyle needs a level from 1 to 20')
+  }
   if (raw.expertise !== undefined) {
     errors.push(isRecord(raw.expertise) ? positiveNumber(raw.expertise.skills, 'expertise.skills') : 'expertise must be an object')
+  }
+  if (raw.weaponMastery !== undefined) {
+    const mastery = raw.weaponMastery
+    if (!isRecord(mastery)) errors.push('weaponMastery must be an object')
+    else {
+      errors.push(Number.isInteger(mastery.count) && (mastery.count as number) >= 1 ? undefined : 'weaponMastery.count must be a whole number of 1 or more')
+      if (mastery.meleeOnly !== undefined && typeof mastery.meleeOnly !== 'boolean') errors.push('weaponMastery.meleeOnly must be true or false')
+      if (mastery.column !== undefined) {
+        // Every row of the level table must carry a whole number in that column, or the count at some level would be unknown.
+        const levels = Array.isArray(raw.levels) ? raw.levels : []
+        const rowsOk = levels.length > 0 && levels.every((row) => isRecord(row) && isRecord(row.columns) && /^\d+$/.test(String(row.columns[mastery.column as string])))
+        if (typeof mastery.column !== 'string' || !rowsOk) errors.push('weaponMastery.column must name a level table column that holds a whole number at every level')
+      }
+    }
   }
   const found = errors.filter((error): error is string => error !== undefined)
   if (raw.order !== undefined) found.push(...orderErrors(raw.order))
@@ -398,7 +466,7 @@ function subclassErrors(raw: Raw): string[] {
   return errors
 }
 
-function classErrors(raw: Raw, armor: Armor[]): string[] {
+function classErrors(raw: Raw, armor: Armor[], weapons: Weapon[]): string[] {
   const errors = [
     text(raw.primaryAbility, 'primaryAbility'),
     positiveNumber(raw.hitDie, 'hitDie'),
@@ -415,7 +483,7 @@ function classErrors(raw: Raw, armor: Armor[]): string[] {
   }
 
   const result = errors.filter((error): error is string => error !== undefined)
-  result.push(...equipmentErrors(raw.startingEquipment, armor), ...classFeatureErrors(raw), ...levelErrors(raw), ...subclassErrors(raw))
+  result.push(...equipmentErrors(raw.startingEquipment, armor, weapons),...classFeatureErrors(raw), ...levelErrors(raw), ...subclassErrors(raw))
   if (raw.spellcasting !== undefined) result.push(...spellcastingErrors(raw.spellcasting))
   return result
 }
@@ -481,6 +549,8 @@ export function validateCatalog(raw: {
   backgrounds: unknown
   classes: unknown
   armor: unknown
+  weapons: unknown
+  feats: unknown
   spells: unknown
   tools: unknown
   invocations: unknown
@@ -489,13 +559,16 @@ export function validateCatalog(raw: {
   const sources = loadSources(raw.sources, messages)
 
   const armor = loadEntries<Armor>('armor', raw.armor, sources, armorErrors, messages)
+  const weapons = loadEntries<Weapon>('weapon', raw.weapons, sources, weaponErrors, messages)
 
   const catalog: Catalog = {
     sources,
     species: loadEntries<Species>('species', raw.species, sources, speciesErrors, messages),
     backgrounds: loadEntries<Background>('background', raw.backgrounds, sources, backgroundErrors, messages),
-    classes: loadEntries<ClassEntry>('class', raw.classes, sources, (entry) => classErrors(entry, armor), messages),
+    classes: loadEntries<ClassEntry>('class', raw.classes, sources, (entry) => classErrors(entry, armor, weapons), messages),
     armor,
+    weapons,
+    feats: loadEntries<Feat>('feat', raw.feats, sources, featErrors, messages),
     spells: loadEntries<Spell>('spell', raw.spells, sources, spellErrors, messages),
     tools: loadEntries<Tool>('tool', raw.tools, sources, toolErrors, messages),
     invocations: loadEntries<Invocation>('invocation', raw.invocations, sources, invocationErrors, messages),

@@ -183,7 +183,7 @@ export function parsePack(text: string, builtIn: Catalog): PackResult {
   }
 
   // ---- The same checks the SRD data goes through ----
-  const checked = validateCatalog({ sources: [source], species: prepared.species, backgrounds: prepared.backgrounds, classes: [], armor: [], spells: prepared.spells, tools: [], invocations: [] })
+  const checked = validateCatalog({ sources: [source], species: prepared.species, backgrounds: prepared.backgrounds, classes: [], armor: [], weapons: [], feats: [], spells: prepared.spells, tools: [], invocations: [] })
   messages.push(...checked.messages)
 
   // ---- Subclasses: each says which class it is added to, and may name spells (this pack's by id, or the SRD's) ----

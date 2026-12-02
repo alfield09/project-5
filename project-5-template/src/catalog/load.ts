@@ -4,10 +4,12 @@ import sources from './data/sources.json'
 import armor2024 from './data/2024/armor.json'
 import backgrounds2024 from './data/2024/backgrounds.json'
 import classes2024 from './data/2024/classes.json'
+import feats2024 from './data/2024/feats.json'
 import invocations2024 from './data/2024/invocations.json'
 import species2024 from './data/2024/species.json'
 import spells2024 from './data/2024/spells.json'
 import tools2024 from './data/2024/tools.json'
+import weapons2024 from './data/2024/weapons.json'
 import { validateCatalog } from './validate'
 
 const result = validateCatalog({
@@ -16,6 +18,8 @@ const result = validateCatalog({
   backgrounds: backgrounds2024,
   classes: classes2024,
   armor: armor2024,
+  weapons: weapons2024,
+  feats: feats2024,
   spells: spells2024,
   tools: tools2024,
   invocations: invocations2024,

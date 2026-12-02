@@ -34,6 +34,13 @@
       "Heavy",
       "Shields"
     ],
+    "weaponMastery": {
+      "count": 3,
+      "column": "Weapon Mastery"
+    },
+    "fightingStyle": {
+      "level": 1
+    },
     "tools": {
       "fixed": []
     },
@@ -41,12 +48,40 @@
       {
         "id": "A",
         "description": "Chain Mail, Greatsword, Flail, 8 Javelins, Dungeoneer's Pack, and 4 GP",
-        "armorId": "chain-mail"
+        "armorId": "chain-mail",
+        "weapons": [
+          {
+            "id": "greatsword",
+            "count": 1
+          },
+          {
+            "id": "flail",
+            "count": 1
+          },
+          {
+            "id": "javelin",
+            "count": 8
+          }
+        ]
       },
       {
         "id": "B",
         "description": "Studded Leather Armor, Scimitar, Shortsword, Longbow, 20 Arrows, Quiver, Dungeoneer's Pack, and 11 GP",
-        "armorId": "studded-leather"
+        "armorId": "studded-leather",
+        "weapons": [
+          {
+            "id": "scimitar",
+            "count": 1
+          },
+          {
+            "id": "shortsword",
+            "count": 1
+          },
+          {
+            "id": "longbow",
+            "count": 1
+          }
+        ]
       },
       {
         "id": "C",
@@ -432,6 +467,12 @@
       "Heavy",
       "Shields"
     ],
+    "weaponMastery": {
+      "count": 2
+    },
+    "fightingStyle": {
+      "level": 2
+    },
     "tools": {
       "fixed": []
     },
@@ -440,7 +481,17 @@
         "id": "A",
         "description": "Chain Mail, Shield, Longsword, 6 Javelins, Holy Symbol, Priest's Pack, and 9 GP",
         "armorId": "chain-mail",
-        "shield": true
+        "shield": true,
+        "weapons": [
+          {
+            "id": "longsword",
+            "count": 1
+          },
+          {
+            "id": "javelin",
+            "count": 6
+          }
+        ]
       },
       {
         "id": "B",
@@ -1032,7 +1083,17 @@
     "startingEquipment": [
       {
         "id": "A",
-        "description": "Spear, 2 Daggers, Arcane Focus (crystal), Dungeoneer's Pack, and 28 GP"
+        "description": "Spear, 2 Daggers, Arcane Focus (crystal), Dungeoneer's Pack, and 28 GP",
+        "weapons": [
+          {
+            "id": "spear",
+            "count": 1
+          },
+          {
+            "id": "dagger",
+            "count": 2
+          }
+        ]
       },
       {
         "id": "B",
@@ -1632,13 +1693,28 @@
       "Medium",
       "Shields"
     ],
+    "weaponMastery": {
+      "count": 2,
+      "column": "Weapon Mastery",
+      "meleeOnly": true
+    },
     "tools": {
       "fixed": []
     },
     "startingEquipment": [
       {
         "id": "A",
-        "description": "Greataxe, 4 Handaxes, Explorer's Pack, and 15 GP"
+        "description": "Greataxe, 4 Handaxes, Explorer's Pack, and 15 GP",
+        "weapons": [
+          {
+            "id": "greataxe",
+            "count": 1
+          },
+          {
+            "id": "handaxe",
+            "count": 4
+          }
+        ]
       },
       {
         "id": "B",
@@ -2083,7 +2159,13 @@
       {
         "id": "A",
         "description": "Leather Armor, 2 Daggers, Musical Instrument of your choice, Entertainer's Pack, and 19 GP",
-        "armorId": "leather"
+        "armorId": "leather",
+        "weapons": [
+          {
+            "id": "dagger",
+            "count": 2
+          }
+        ]
       },
       {
         "id": "B",
@@ -2657,7 +2739,13 @@
         "id": "A",
         "description": "Chain Shirt, Shield, Mace, Holy Symbol, Priest's Pack, and 7 GP",
         "armorId": "chain-shirt",
-        "shield": true
+        "shield": true,
+        "weapons": [
+          {
+            "id": "mace",
+            "count": 1
+          }
+        ]
       },
       {
         "id": "B",
@@ -3291,7 +3379,17 @@
         "id": "A",
         "description": "Leather Armor, Shield, Sickle, Druidic Focus (Quarterstaff), Explorer's Pack, Herbalism Kit, and 9 GP",
         "armorId": "leather",
-        "shield": true
+        "shield": true,
+        "weapons": [
+          {
+            "id": "sickle",
+            "count": 1
+          },
+          {
+            "id": "quarterstaff",
+            "count": 1
+          }
+        ]
       },
       {
         "id": "B",
@@ -3906,7 +4004,17 @@
     "startingEquipment": [
       {
         "id": "A",
-        "description": "Spear, 5 Daggers, Artisan's Tools or Musical Instrument chosen for the tool proficiency above, Explorer's Pack, and 11 GP"
+        "description": "Spear, 5 Daggers, Artisan's Tools or Musical Instrument chosen for the tool proficiency above, Explorer's Pack, and 11 GP",
+        "weapons": [
+          {
+            "id": "spear",
+            "count": 1
+          },
+          {
+            "id": "dagger",
+            "count": 5
+          }
+        ]
       },
       {
         "id": "B",
@@ -4343,6 +4451,12 @@
       "Medium",
       "Shields"
     ],
+    "weaponMastery": {
+      "count": 2
+    },
+    "fightingStyle": {
+      "level": 2
+    },
     "tools": {
       "fixed": []
     },
@@ -4350,7 +4464,21 @@
       {
         "id": "A",
         "description": "Studded Leather Armor, Scimitar, Shortsword, Longbow, 20 Arrows, Quiver, Druidic Focus (sprig of mistletoe), Explorer's Pack, and 7 GP",
-        "armorId": "studded-leather"
+        "armorId": "studded-leather",
+        "weapons": [
+          {
+            "id": "scimitar",
+            "count": 1
+          },
+          {
+            "id": "shortsword",
+            "count": 1
+          },
+          {
+            "id": "longbow",
+            "count": 1
+          }
+        ]
       },
       {
         "id": "B",
@@ -4908,6 +5036,9 @@
     "armorTraining": [
       "Light"
     ],
+    "weaponMastery": {
+      "count": 2
+    },
     "tools": {
       "fixed": [
         "Thieves' Tools"
@@ -4917,7 +5048,21 @@
       {
         "id": "A",
         "description": "Leather Armor, 2 Daggers, Shortsword, Shortbow, 20 Arrows, Quiver, Thieves' Tools, Burglar's Pack, and 8 GP",
-        "armorId": "leather"
+        "armorId": "leather",
+        "weapons": [
+          {
+            "id": "dagger",
+            "count": 2
+          },
+          {
+            "id": "shortsword",
+            "count": 1
+          },
+          {
+            "id": "shortbow",
+            "count": 1
+          }
+        ]
       },
       {
         "id": "B",
@@ -5299,7 +5444,17 @@
       {
         "id": "A",
         "description": "Leather Armor, Sickle, 2 Daggers, Arcane Focus (orb), Book (occult lore), Scholar's Pack, and 15 GP",
-        "armorId": "leather"
+        "armorId": "leather",
+        "weapons": [
+          {
+            "id": "sickle",
+            "count": 1
+          },
+          {
+            "id": "dagger",
+            "count": 2
+          }
+        ]
       },
       {
         "id": "B",
@@ -5825,7 +5980,17 @@
     "startingEquipment": [
       {
         "id": "A",
-        "description": "2 Daggers, Arcane Focus (Quarterstaff), Robe, Spellbook, Scholar's Pack, and 5 GP"
+        "description": "2 Daggers, Arcane Focus (Quarterstaff), Robe, Spellbook, Scholar's Pack, and 5 GP",
+        "weapons": [
+          {
+            "id": "dagger",
+            "count": 2
+          },
+          {
+            "id": "quarterstaff",
+            "count": 1
+          }
+        ]
       },
       {
         "id": "B",

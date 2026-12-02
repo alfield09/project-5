@@ -56,6 +56,35 @@ export interface Armor extends EntryBase {
   strength?: number // below this Strength the wearer's speed drops by 10 feet
 }
 
+/** The properties a weapon can have, as the SRD Weapons table lists them. */
+export type WeaponProperty = 'ammunition' | 'finesse' | 'heavy' | 'light' | 'loading' | 'reach' | 'thrown' | 'two-handed' | 'versatile'
+
+/** One weapon from the SRD Weapons table. `damage` is dice such as "1d8", or a flat number such as "1" (Blowgun). */
+export interface Weapon extends EntryBase {
+  category: 'simple' | 'martial'
+  kind: 'melee' | 'ranged'
+  damage: string
+  damageType: string // 'bludgeoning', 'piercing' or 'slashing'
+  properties: WeaponProperty[]
+  versatileDamage?: string // damage when held in two hands, for a Versatile weapon
+  range?: { normal: number; long: number } // feet; for Ammunition and Thrown weapons
+  mastery: string // the weapon mastery property it has (Cleave, Graze, Nick, Push, Sap, Slow, Topple, Vex)
+}
+
+/**
+ * A feat. Only the Fighting Style feats are in the catalog. The effects below are the ones the sheet calculates or shows
+ * on a weapon; the rest is in the description. (The descriptions of Archery and Defense are the SRD's words; those of
+ * Great Weapon Fighting and Two-Weapon Fighting are short restatements. The Developer checks them against the SRD PDF.)
+ */
+export interface Feat extends EntryBase {
+  category: 'fighting-style'
+  description: string
+  rangedAttackBonus?: number // added to attack rolls with Ranged weapons (Archery)
+  armorClassBonus?: number // added to Armor Class while wearing armor (Defense)
+  /** A reminder shown on every weapon of this kind that has one of these properties (Great Weapon Fighting, Two-Weapon Fighting). */
+  damageNote?: { kind?: 'melee' | 'ranged'; anyProperty: WeaponProperty[]; text: string }
+}
+
 export interface Background extends EntryBase {
   abilityScores: Ability[] // the three abilities the background can raise
   feat: string
@@ -130,6 +159,7 @@ export interface EquipmentOption {
   description: string // the package as the SRD words it
   armorId?: string // worn armor from the catalog, if the package includes armor
   shield?: boolean // true if the package includes a Shield
+  weapons?: { id: string; count: number }[] // weapons from the catalog the package includes, and how many of each
 }
 
 /** A Warlock Eldritch Invocation. Only the ones with no level requirement are in the catalog (level 1 only). */
@@ -164,6 +194,14 @@ export interface ClassEntry extends EntryBase {
   skillChoices: { count: number; options: string[] }
   weaponProficiencies: string[]
   armorTraining: string[]
+  /**
+   * Weapon Mastery (SRD "Weapon Mastery"): the player picks this many kinds of weapons to use the mastery property of.
+   * `column` names a column of the class's level table that gives the count at each level (Fighter, Barbarian); without
+   * it the count stays `count`. `meleeOnly` limits the picks to melee weapons (Barbarian); otherwise any weapon the class is trained with.
+   */
+  weaponMastery?: { count: number; column?: string; meleeOnly?: boolean }
+  /** The class gains a Fighting Style feat at this level (Fighter 1; Paladin and Ranger 2). */
+  fightingStyle?: { level: number }
   tools: {
     fixed: string[] // tool proficiencies the class always gives
     choice?: { count: number; kinds: ToolKind[] } // tools the player picks, from these kinds
@@ -190,6 +228,8 @@ export interface Catalog {
   backgrounds: Background[]
   classes: ClassEntry[]
   armor: Armor[]
+  weapons: Weapon[]
+  feats: Feat[]
   spells: Spell[]
   tools: Tool[]
   invocations: Invocation[]

@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from 'react'
+﻿import { useEffect, useMemo, useState } from 'react'
+import sheetforgeIcon from '../branding/sheetforge-icon-draft.png'
 import { flushSync } from 'react-dom'
 import { CatalogContext } from './catalog/catalogContext'
 import { catalog as builtInCatalog } from './catalog/load'
@@ -11,16 +12,19 @@ import { reconcileCharacter } from './engine/reconcile'
 import { browserStorage, loadCharacter, saveCharacter, type StorageLike } from './storage/characterStorage'
 import { loadPacks, savePacks } from './storage/packStorage'
 import AbilityScoreStep from './ui/AbilityScoreStep'
+import AttacksTab from './ui/AttacksTab'
 import Attribution from './ui/Attribution'
 import CatalogStep from './ui/CatalogStep'
 import ChoicesStep from './ui/ChoicesStep'
 import { browserDownload, type DownloadFile } from './ui/download'
+import FightingStyleStep from './ui/FightingStyleStep'
 import FilePanel from './ui/FilePanel'
 import PackPanel from './ui/PackPanel'
 import RollPanel from './ui/RollPanel'
 import SheetPanel from './ui/SheetPanel'
 import SpellsStep from './ui/SpellsStep'
 import SpellsTab from './ui/SpellsTab'
+import WeaponMasteryStep from './ui/WeaponMasteryStep'
 
 const newCharacter: Character = {
   edition: '2024',
@@ -97,7 +101,7 @@ export default function App({
   const [saveStatus, setSaveStatus] = useState<SaveStatus>(start.saveStatus)
   const [rollMode, setRollMode] = useState<RollMode>('normal')
   const [rolls, setRolls] = useState<RollResult[]>([]) // newest first; not saved (spec.md, provisional)
-  const [view, setView] = useState<'sheet' | 'spells'>('sheet') // which part of the sheet is showing
+  const [view, setView] = useState<'sheet' | 'attacks' | 'spells'>('sheet') // which part of the sheet is showing
   const [printing, setPrinting] = useState(false) // true only while the browser prints; then every part of the sheet is shown
 
   // A printout holds every part of the sheet, whichever one is showing. The page switches to all of them just before the
@@ -152,7 +156,7 @@ export default function App({
 
   const page = (
     <main>
-      <h1>Sheetforge</h1>
+      <h1 className="brand-heading"><img src={sheetforgeIcon} alt="" aria-hidden="true" />Sheetforge</h1>
       <p>Free D&amp;D character builder.</p>
 
       <div className="layout">
@@ -220,6 +224,8 @@ export default function App({
             random={random}
           />
           <ChoicesStep character={character} onChange={change} />
+          <FightingStyleStep character={character} onChange={change} />
+          <WeaponMasteryStep character={character} onChange={change} />
           <SpellsStep character={character} onChange={change} />
           <FilePanel character={character} onReplace={replaceCharacter} download={download} />
           <PackPanel
@@ -237,6 +243,9 @@ export default function App({
             <button type="button" aria-pressed={view === 'sheet'} onClick={() => setView('sheet')}>
               Stats
             </button>
+            <button type="button" aria-pressed={view === 'attacks'} onClick={() => setView('attacks')}>
+              Attacks
+            </button>
             <button type="button" aria-pressed={view === 'spells'} onClick={() => setView('spells')}>
               Spells
             </button>
@@ -244,10 +253,13 @@ export default function App({
           {printing ? (
             <>
               <SheetPanel character={character} onRoll={roll} printing />
+              <AttacksTab character={character} onChange={change} onRoll={roll} printing />
               <SpellsTab character={character} onRoll={roll} printing />
             </>
           ) : view === 'sheet' ? (
             <SheetPanel character={character} onRoll={roll} />
+          ) : view === 'attacks' ? (
+            <AttacksTab character={character} onChange={change} onRoll={roll} />
           ) : (
             <SpellsTab character={character} onRoll={roll} />
           )}

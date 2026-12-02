@@ -3,9 +3,10 @@
 import type { Armor, Catalog } from '../catalog/types'
 import { ABILITIES, abilityModifier, type Ability } from './abilityScores'
 import type { AbilityImprovement, BackgroundBonus, Character, Derived, DeriveResult } from './character'
-import { activeSubclass, baseProficientSkillNames, chosenOrder, proficientSkillNames } from './classOptions'
+import { activeFightingStyle, activeSubclass, baseProficientSkillNames, chosenOrder, proficientSkillNames } from './classOptions'
 import { allFeaturesUpTo, alwaysPreparedUpTo, featuresNotCalculated, improvementLevels, invocationLimit, isValidLevel, levelRow, maxHitPoints, subclassHitPoints, subclassRequired } from './classLevels'
 import { SKILLS, SKILL_NAMES } from './skills'
+import { weaponTraining } from './weaponTraining'
 
 const MAX_ABILITY_SCORE = 20
 
@@ -207,7 +208,7 @@ export function deriveCharacter(character: Character, catalog: Catalog): DeriveR
 
   // Training: the class's, plus anything the order adds (the Cleric's Protector, the Druid's Warden).
   const armorTraining = unique([...classEntry.armorTraining, ...(orderOption?.armorTraining ?? [])])
-  const weaponTraining = unique([...classEntry.weaponProficiencies, ...(orderOption?.weaponProficiencies ?? [])])
+  const weaponTrainingNames = weaponTraining(classEntry, orderOption)
 
   // Armor class. With armor, the armor decides. With none, the best of: 10 + Dexterity, the class's Unarmored Defense
   // (a Monk loses it with a Shield), and a feature like Armor of Shadows (Mage Armor: 13 + Dexterity). A trained Shield adds 2.
@@ -228,6 +229,8 @@ export function deriveCharacter(character: Character, catalog: Catalog): DeriveR
     if (subclassDefense !== undefined && (shield === undefined || subclassDefense.shieldAllowed)) candidates.push(10 + modifiers.dex + modifiers[subclassDefense.ability])
     armorClass = Math.max(...candidates)
   }
+  // A Fighting Style like Defense adds to Armor Class while armor is worn.
+  if (armor !== undefined) armorClass += activeFightingStyle(character, catalog)?.armorClassBonus ?? 0
   if (shield !== undefined) {
     if (armorTraining.includes(ARMOR_TRAINING_NAME.shield)) armorClass += shield.armorClass
     else warnings.push(`${classEntry.name} has no training with shields, so the shield adds no AC`)
@@ -293,7 +296,7 @@ export function deriveCharacter(character: Character, catalog: Catalog): DeriveR
     expertiseSkills: SKILLS.map((skill) => skill.name).filter((name) => expertiseNames.includes(name)),
     training: {
       armor: armorTraining,
-      weapons: weaponTraining,
+      weapons: weaponTrainingNames,
       tools: unique([background.toolProficiency, ...classEntry.tools.fixed, ...chosenTools]),
     },
     spellcasting,

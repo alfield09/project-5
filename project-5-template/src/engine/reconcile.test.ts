@@ -16,6 +16,26 @@ const fighter: Character = {
   equipmentOptionId: 'A',
 }
 
+describe('reconcileCharacter: weapons', () => {
+  test('added weapons that are in the catalog are kept, without repeats', () => {
+    const { character, removed } = reconcileCharacter({ ...fighter, weaponIds: ['rapier', 'dagger', 'rapier'] }, catalog)
+    expect(character.weaponIds).toEqual(['rapier', 'dagger'])
+    expect(removed).toEqual(['weapons no longer available: Rapier']) // the repeat is cleared, named once
+  })
+
+  test('an added weapon the catalog does not have is cleared, and named by its id', () => {
+    const { character, removed } = reconcileCharacter({ ...fighter, weaponIds: ['dagger', 'vorpal-blade'] }, catalog)
+    expect(character.weaponIds).toEqual(['dagger'])
+    expect(removed).toEqual(['weapons no longer available: vorpal-blade'])
+  })
+
+  test('changing the starting package leaves the added weapons alone', () => {
+    const { character, removed } = reconcileCharacter({ ...fighter, weaponIds: ['rapier'], equipmentOptionId: 'B' }, catalog)
+    expect(character.weaponIds).toEqual(['rapier'])
+    expect(removed).toEqual([])
+  })
+})
+
 describe('reconcileCharacter', () => {
   test('a consistent character is unchanged and nothing is removed', () => {
     const { character, removed } = reconcileCharacter(fighter, catalog)

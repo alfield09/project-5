@@ -47,3 +47,23 @@ export function describePack(pack: ContentPack): string {
   ]
   return parts.filter(Boolean).join(', ')
 }
+
+/**
+ * One-line summaries of the weapon mastery properties, shown on the Attacks tab. These are short paraphrases for quick
+ * reference, not the SRD's wording; the full text is in the SRD 5.2.1 "Mastery Properties". The Developer checks them against the PDF.
+ */
+export const MASTERY_SUMMARY: Record<string, string> = {
+  Cleave: 'After a melee hit, you can attack a second creature within 5 feet of the first (once per turn; no ability modifier on that damage).',
+  Graze: 'When you miss, the target still takes damage equal to the ability modifier you attacked with.',
+  Nick: 'The extra attack from the Light property can be part of the Attack action instead of a Bonus Action (once per turn).',
+  Push: 'When you hit, you can push a Large or smaller target up to 10 feet straight away from you.',
+  Sap: 'When you hit, the target has Disadvantage on its next attack roll before the start of your next turn.',
+  Slow: "When you hit and deal damage, you can reduce the target's Speed by 10 feet until the start of your next turn.",
+  Topple: 'When you hit, the target must succeed on a Constitution save (DC 8 + the ability modifier you attacked with + your Proficiency Bonus) or be Prone.',
+  Vex: 'When you hit and deal damage, you have Advantage on your next attack roll against that target before the end of your next turn.',
+}
+
+/** "Two-handed" for the property id "two-handed", for display. */
+export function propertyLabel(property: string): string {
+  return property.charAt(0).toUpperCase() + property.slice(1)
+}

@@ -80,8 +80,8 @@ describe('Fighter (Dwarf, Soldier)', () => {
     expect(result.maxHitPoints).toBe(13) // d10 + 2 Con + 1 Dwarven Toughness
     expect(result.speed).toBe(30)
     expect(result.spellcasting).toBeUndefined()
-    // The Fighter picks a Fighting Style at level 1 (Defense gives +1 AC, for example); the sheet does not calculate it yet and says so.
-    expect(result.warnings).toEqual(['These features can change numbers but are not calculated yet: Fighting Style'])
+    // The Fighter's Fighting Style is calculated (Defense gives +1 AC, Archery +2 to ranged attacks; see fightingStyle.test.ts), so there is no warning.
+    expect(result.warnings).toEqual([])
   })
 })
 

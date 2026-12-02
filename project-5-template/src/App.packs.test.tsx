@@ -304,7 +304,8 @@ describe('loading a second version of a pack, and bad files', () => {
     await screen.findByText(/Loaded the pack/)
     await user.selectOptions(screen.getByLabelText('Species'), 'Glimmerfolk (Example Pack)')
     expect(screen.getByText('<img src=x onerror=alert(1)>')).toBeTruthy()
-    expect(document.querySelector('img')).toBeNull()
+    // No image was made from the pack's text. (The page has its own brand icon, so look for the pack's `src=x` image, not any image.)
+    expect(document.querySelector('img[src="x"]')).toBeNull()
   })
 
   test('a downloaded pack is the same file that was loaded', async () => {

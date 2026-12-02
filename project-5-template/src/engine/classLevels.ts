@@ -88,7 +88,6 @@ const NOT_CALCULATED = new Set([
   'Primal Champion',
   'Body and Mind',
   'Scholar',
-  'Fighting Style',
   // subclass features
   'Second-Story Work', // a Climb Speed
   'Additional Fighting Style',

@@ -87,13 +87,29 @@ const goodArmor = {
   strength: 13,
 }
 
-function load(overrides: Partial<Record<'sources' | 'species' | 'backgrounds' | 'classes' | 'armor' | 'spells' | 'tools' | 'invocations', unknown>> = {}) {
+const goodWeapon = {
+  id: 'goodsword',
+  name: 'Good Sword',
+  edition: '2024',
+  source: 'test-source',
+  category: 'martial',
+  kind: 'melee',
+  damage: '1d8',
+  damageType: 'slashing',
+  properties: ['versatile'],
+  versatileDamage: '1d10',
+  mastery: 'Sap',
+}
+
+function load(overrides: Partial<Record<'sources' | 'species' | 'backgrounds' | 'classes' | 'armor' | 'weapons' | 'feats' | 'spells' | 'tools' | 'invocations', unknown>> = {}) {
   return validateCatalog({
     sources: [source],
     species: [goodSpecies],
     backgrounds: [goodBackground],
     classes: [goodClass],
     armor: [goodArmor],
+    weapons: [goodWeapon],
+    feats: [],
     spells: [goodSpell],
     tools: [],
     invocations: [],
@@ -108,6 +124,45 @@ describe('validateCatalog', () => {
     expect(catalog.species).toHaveLength(1)
     expect(catalog.backgrounds).toHaveLength(1)
     expect(catalog.classes).toHaveLength(1)
+    expect(catalog.weapons).toHaveLength(1)
+  })
+
+  test('rejects weapons with bad damage, a missing versatile damage, or a thrown weapon with no range', () => {
+    const badDamage = { ...goodWeapon, id: 'baddamage', damage: 'lots' }
+    const noVersatile = { ...goodWeapon, id: 'noversatile', versatileDamage: undefined }
+    const noRange = { ...goodWeapon, id: 'norange', properties: ['thrown'], versatileDamage: undefined }
+    const { catalog, messages } = load({ weapons: [goodWeapon, badDamage, noVersatile, noRange] })
+    expect(catalog.weapons.map((weapon) => weapon.id)).toEqual(['goodsword'])
+    expect(messages).toHaveLength(3)
+    expect(messages.join('\n')).toMatch(/baddamage.*damage must be dice/)
+    expect(messages.join('\n')).toMatch(/noversatile.*versatileDamage/)
+    expect(messages.join('\n')).toMatch(/norange.*needs a range/)
+  })
+
+  describe('feats', () => {
+    const goodFeat = { id: 'goodstyle', name: 'Good Style', edition: '2024', source: 'test-source', category: 'fighting-style', description: 'Does something good.' }
+
+    test('loads a good feat, with its effects', () => {
+      const feat = { ...goodFeat, rangedAttackBonus: 2, armorClassBonus: 1, damageNote: { kind: 'melee', anyProperty: ['light'], text: 'A reminder.' } }
+      const { catalog, messages } = load({ feats: [goodFeat, { ...feat, id: 'withfx' }] })
+      expect(messages).toEqual([])
+      expect(catalog.feats.map((entry) => entry.id)).toEqual(['goodstyle', 'withfx'])
+    })
+
+    test.each([
+      ['an unknown category', { category: 'general' }],
+      ['no description', { description: '' }],
+      ['a bonus that is not a positive number', { rangedAttackBonus: 0 }],
+      ['an armor bonus that is not a number', { armorClassBonus: 'one' }],
+      ['a note with no properties', { damageNote: { anyProperty: [], text: 'x' } }],
+      ['a note with an unknown property', { damageNote: { anyProperty: ['sharp'], text: 'x' } }],
+      ['a note with no text', { damageNote: { anyProperty: ['light'], text: ' ' } }],
+      ['a note with an unknown kind', { damageNote: { kind: 'magic', anyProperty: ['light'], text: 'x' } }],
+    ])('rejects %s', (_name, change) => {
+      const { catalog, messages } = load({ feats: [{ ...goodFeat, ...change }] })
+      expect(catalog.feats).toHaveLength(0)
+      expect(messages).toHaveLength(1)
+    })
   })
 
   test('rejects an entry with no source and still loads the others', () => {
@@ -259,6 +314,28 @@ describe('validateCatalog', () => {
       expect(withClass({ tools: { fixed: [], choice: { count: 0, kinds: ['instrument'] } } }).catalog.classes).toHaveLength(0)
       expect(withClass({ tools: { fixed: [], choice: { count: 1, kinds: ['weapon'] } } }).catalog.classes).toHaveLength(0)
       expect(withClass({ tools: { fixed: [], choice: { count: 1, kinds: [] } } }).catalog.classes).toHaveLength(0)
+    })
+
+    test('weapon mastery needs a whole count, a true or false melee flag, and a level table column that holds numbers', () => {
+      const rows = levelRows()
+      const withColumn = (value: unknown) => rows.map((row) => ({ ...row, columns: { Mastery: value } }))
+      expect(withClass({ weaponMastery: { count: 2 } }).catalog.classes).toHaveLength(1)
+      expect(withClass({ weaponMastery: { count: 2, meleeOnly: true } }).catalog.classes).toHaveLength(1)
+      expect(withClass({ weaponMastery: { count: 2, column: 'Mastery' }, levels: withColumn('3') }).catalog.classes).toHaveLength(1)
+      expect(withClass({ weaponMastery: { count: 0 } }).catalog.classes).toHaveLength(0)
+      expect(withClass({ weaponMastery: { count: 1.5 } }).catalog.classes).toHaveLength(0)
+      expect(withClass({ weaponMastery: { count: 2, meleeOnly: 'yes' } }).catalog.classes).toHaveLength(0)
+      expect(withClass({ weaponMastery: 'two' }).catalog.classes).toHaveLength(0)
+      expect(withClass({ weaponMastery: { count: 2, column: 'Mastery' } }).catalog.classes).toHaveLength(0) // the table has no such column
+      expect(withClass({ weaponMastery: { count: 2, column: 'Mastery' }, levels: withColumn('--') }).catalog.classes).toHaveLength(0) // not a number
+    })
+
+    test('a class Fighting Style needs a level from 1 to 20', () => {
+      expect(withClass({ fightingStyle: { level: 2 } }).catalog.classes).toHaveLength(1)
+      expect(withClass({ fightingStyle: { level: 0 } }).catalog.classes).toHaveLength(0)
+      expect(withClass({ fightingStyle: { level: 21 } }).catalog.classes).toHaveLength(0)
+      expect(withClass({ fightingStyle: {} }).catalog.classes).toHaveLength(0)
+      expect(withClass({ fightingStyle: 2 }).catalog.classes).toHaveLength(0)
     })
 
     test('a tool entry needs a kind', () => {
@@ -488,6 +565,20 @@ describe('validateCatalog', () => {
       expect(withOptions([{ id: 'A', description: 'x' }, { id: 'A', description: 'y' }]).catalog.classes).toHaveLength(0)
       expect(withOptions([{ id: 'A', description: '' }]).catalog.classes).toHaveLength(0)
       expect(withOptions('A or B').catalog.classes).toHaveLength(0)
+    })
+
+    test('accepts a package that names real weapons with a count', () => {
+      const { catalog, messages } = withOptions([{ id: 'A', description: 'Swords', weapons: [{ id: 'goodsword', count: 2 }] }])
+      expect(messages).toEqual([])
+      expect(catalog.classes[0].startingEquipment[0].weapons).toEqual([{ id: 'goodsword', count: 2 }])
+    })
+
+    test('rejects a package that names a weapon not in the catalog, or a bad count, and says which', () => {
+      const unknown = withOptions([{ id: 'A', description: 'x', weapons: [{ id: 'vorpal-blade', count: 1 }] }])
+      expect(unknown.catalog.classes).toHaveLength(0)
+      expect(unknown.messages[0]).toContain('vorpal-blade')
+      expect(withOptions([{ id: 'A', description: 'x', weapons: [{ id: 'goodsword', count: 0 }] }]).catalog.classes).toHaveLength(0)
+      expect(withOptions([{ id: 'A', description: 'x', weapons: 'goodsword' }]).catalog.classes).toHaveLength(0)
     })
 
     test('rejects a shield flag that is not true or false', () => {

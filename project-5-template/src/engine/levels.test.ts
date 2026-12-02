@@ -150,8 +150,8 @@ describe('Dwarf Fighter at level 5', () => {
     expect(result.features.every((feature) => feature.text.length > 20)).toBe(true)
   })
 
-  test('the sheet warns about the Fighting Style, which is not calculated', () => {
-    expect(result.warnings).toEqual(['These features can change numbers but are not calculated yet: Fighting Style'])
+  test('the sheet no longer warns about the Fighting Style, which is calculated', () => {
+    expect(result.warnings).toEqual([])
   })
 
   test('level 1 is unchanged by all of this', () => {
@@ -287,14 +287,14 @@ describe('Dwarf Fighter at level 20', () => {
 
 describe('features whose effects are not calculated yet are named in a warning', () => {
   test.each([
-    ['fighter', 1, ['Fighting Style']],
+    ['fighter', 1, []], // Fighting Style is calculated: Archery and Defense change numbers, the other styles show a note
     ['bard', 1, []],
     ['bard', 2, ['Expertise', 'Jack of All Trades']],
     ['rogue', 1, []], // the Rogue's level 1 Expertise is calculated
     ['rogue', 2, []],
     ['rogue', 6, ['Expertise']],
     ['rogue', 7, ['Expertise', 'Reliable Talent']],
-    ['paladin', 6, ['Fighting Style', 'Aura of Protection']],
+    ['paladin', 6, ['Aura of Protection']],
     ['barbarian', 5, ['Fast Movement']],
     ['monk', 2, ['Unarmored Movement']],
     ['wizard', 2, ['Scholar']],

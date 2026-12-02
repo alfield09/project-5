@@ -27,6 +27,50 @@ describe('SRD 5.2.1 catalog', () => {
     expect(byId.shield).toMatchObject({ category: 'shield', armorClass: 2 })
   })
 
+  test('weapons match the SRD Weapons table', () => {
+    const byId = Object.fromEntries(catalog.weapons.map((entry) => [entry.id, entry]))
+    expect(catalog.weapons).toHaveLength(36)
+    expect(catalog.weapons.filter((entry) => entry.category === 'simple')).toHaveLength(14)
+    expect(byId.longsword).toMatchObject({ category: 'martial', kind: 'melee', damage: '1d8', damageType: 'slashing', versatileDamage: '1d10', mastery: 'Sap' })
+    expect(byId.greatsword).toMatchObject({ damage: '2d6', properties: ['heavy', 'two-handed'], mastery: 'Graze' })
+    expect(byId.dagger).toMatchObject({ properties: ['finesse', 'light', 'thrown'], range: { normal: 20, long: 60 }, mastery: 'Nick' })
+    expect(byId.longbow).toMatchObject({ kind: 'ranged', range: { normal: 150, long: 600 }, mastery: 'Slow' })
+    expect(byId.blowgun.damage).toBe('1')
+  })
+
+  test('starting equipment packages list the weapons in their SRD descriptions', () => {
+    const weaponsOf = (classId: string, optionId: string) =>
+      catalog.classes.find((entry) => entry.id === classId)?.startingEquipment.find((option) => option.id === optionId)?.weapons
+    expect(weaponsOf('fighter', 'A')).toEqual([{ id: 'greatsword', count: 1 }, { id: 'flail', count: 1 }, { id: 'javelin', count: 8 }])
+    expect(weaponsOf('fighter', 'B')).toEqual([{ id: 'scimitar', count: 1 }, { id: 'shortsword', count: 1 }, { id: 'longbow', count: 1 }])
+    expect(weaponsOf('monk', 'A')).toEqual([{ id: 'spear', count: 1 }, { id: 'dagger', count: 5 }])
+    expect(weaponsOf('wizard', 'A')).toEqual([{ id: 'dagger', count: 2 }, { id: 'quarterstaff', count: 1 }])
+    // The gold-only packages have no weapons.
+    expect(weaponsOf('fighter', 'C')).toBeUndefined()
+    expect(weaponsOf('paladin', 'B')).toBeUndefined()
+    // Package A of every one of the twelve classes includes at least one weapon.
+    for (const entry of catalog.classes) {
+      expect(entry.startingEquipment.find((option) => option.id === 'A')?.weapons?.length, entry.id).toBeGreaterThan(0)
+    }
+  })
+
+  test('has the four SRD Fighting Style feats, and the three classes that gain one', () => {
+    const byId = Object.fromEntries(catalog.feats.map((entry) => [entry.id, entry]))
+    expect(Object.keys(byId).sort()).toEqual(['archery', 'defense', 'great-weapon-fighting', 'two-weapon-fighting'])
+    expect(catalog.feats.every((feat) => feat.category === 'fighting-style')).toBe(true)
+    expect(byId.archery).toMatchObject({ rangedAttackBonus: 2, description: 'You gain a +2 bonus to attack rolls you make with Ranged weapons.' })
+    expect(byId.defense).toMatchObject({ armorClassBonus: 1 })
+    expect(byId['great-weapon-fighting'].damageNote).toMatchObject({ kind: 'melee', anyProperty: ['two-handed', 'versatile'] })
+    expect(byId['two-weapon-fighting'].damageNote).toMatchObject({ anyProperty: ['light'] })
+
+    const styleLevels = Object.fromEntries(catalog.classes.filter((entry) => entry.fightingStyle !== undefined).map((entry) => [entry.id, entry.fightingStyle?.level]))
+    expect(styleLevels).toEqual({ fighter: 1, paladin: 2, ranger: 2 })
+    // The level agrees with the level of the class's own "Fighting Style" feature.
+    for (const entry of catalog.classes.filter((candidate) => candidate.fightingStyle !== undefined)) {
+      expect(entry.features.find((feature) => feature.name === 'Fighting Style')?.level, entry.id).toBe(entry.fightingStyle?.level)
+    }
+  })
+
   test('the Dwarf adds 1 HP per level and the Human picks one free skill', () => {
     const byId = Object.fromEntries(catalog.species.map((entry) => [entry.id, entry]))
     expect(byId.dwarf.hitPointBonusPerLevel).toBe(1)

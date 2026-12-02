@@ -5,9 +5,10 @@
 import type { Catalog } from '../catalog/types'
 import type { Character } from './character'
 import { improvementLevels, invocationLimit } from './classLevels'
-import { baseProficientSkillNames, chosenOrder, proficientSkillNames } from './classOptions'
+import { activeFightingStyle, baseProficientSkillNames, chosenOrder, proficientSkillNames } from './classOptions'
 import { SKILL_NAMES } from './skills'
 import { spellLimits, spellOptions, spellbookOptions } from './spells'
+import { masteryLimit, masteryOptions } from './weaponMastery'
 
 export interface ReconcileResult {
   character: Character
@@ -203,6 +204,39 @@ export function reconcileCharacter(character: Character, catalog: Catalog): Reco
       removed.push(`starting equipment option ${next.equipmentOptionId}, which the new class does not offer`)
       next.equipmentOptionId = undefined
     }
+  }
+
+  // Added weapons must be in the catalog for this edition. (The package's own weapons are not stored, so a changed
+  // package needs no clean-up: the sheet reads them from the package that is chosen.)
+  if ((next.weaponIds ?? []).length > 0) {
+    const { kept, dropped } = keepValid(
+      next.weaponIds ?? [],
+      (id) => inEdition(catalog.weapons, id) !== undefined,
+      Infinity,
+      (id) => inEdition(catalog.weapons, id)?.name ?? id,
+    )
+    if (dropped.length > 0) removed.push(`weapons no longer available: ${dropped.join(', ')}`)
+    next.weaponIds = kept
+  }
+
+  // The Fighting Style must be a catalog Fighting Style feat, and the class must have reached the level that gives it.
+  if (next.fightingStyleId !== undefined && activeFightingStyle(next, catalog) === undefined) {
+    const feat = catalog.feats.find((entry) => entry.id === next.fightingStyleId)
+    removed.push(`the Fighting Style "${feat?.name ?? next.fightingStyleId}", which the character does not have`)
+    next.fightingStyleId = undefined
+  }
+
+  // Weapon Mastery picks: weapons the class may master (trained, and melee only for the Barbarian), no more than the level allows.
+  if ((next.masteredWeaponIds ?? []).length > 0) {
+    const allowed = new Set(masteryOptions(classEntry, order, catalog, next.edition).map((weapon) => weapon.id))
+    const { kept, dropped } = keepValid(
+      next.masteredWeaponIds ?? [],
+      (id) => allowed.has(id),
+      masteryLimit(classEntry, next.level),
+      (id) => inEdition(catalog.weapons, id)?.name ?? id,
+    )
+    if (dropped.length > 0) removed.push(`weapon mastery picks no longer available: ${dropped.join(', ')}`)
+    next.masteredWeaponIds = kept
   }
 
   return { character: next, removed }
