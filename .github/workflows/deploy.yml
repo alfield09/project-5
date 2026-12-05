@@ -1,0 +1,51 @@
+# Builds Sheetforge and publishes it to GitHub Pages whenever main is pushed.
+# The repository root holds the app in project-5-template/, so every step runs from that folder.
+# One-time setup in the repository's Settings: Pages > Build and deployment > Source: GitHub Actions.
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch: # also lets you run it by hand from the Actions tab
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# One deploy at a time; a newer push replaces a deploy that is still waiting.
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: project-5-template
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+          cache: npm
+          cache-dependency-path: project-5-template/package-lock.json
+      - run: npm ci
+      - run: npm test # a failing test stops the deploy
+      - run: npm run build
+        env:
+          VITE_BASE: /project-5/ # GitHub Pages serves this repository at https://<user>.github.io/project-5/
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: project-5-template/dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
