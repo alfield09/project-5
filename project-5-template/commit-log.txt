@@ -1,10 +1,155 @@
-ce0c9f4 | 2026-11-09 16:24:30 -0600 | mentalgarbage09 | adding all the classes
-b22e433 | 2026-11-09 14:50:50 -0600 | mentalgarbage09 | spell tab fixes
-67c353e | 2026-11-09 14:39:59 -0600 | mentalgarbage09 | mainly adding spells
-301ec08 | 2026-11-09 14:20:09 -0600 | mentalgarbage09 | Couple more checkpoints
-b2ea5f6 | 2026-11-09 12:06:54 -0600 | mentalgarbage09 | checkpoint 4
-6816e3b | 2026-11-09 11:46:56 -0600 | mentalgarbage09 | First test of abililty scores
-b846a97 | 2026-11-09 11:35:09 -0600 | mentalgarbage09 | BIG commit
-4aa56b4 | 2026-11-02 10:53:48 -0600 | mentalgarbage09 | commit log 1
-dc7cf42 | 2026-11-01 16:00:01 -0600 | mentalgarbage09 | session 1
-dc48318 | 2026-11-01 15:22:28 -0600 | mentalgarbage09 | Intital commit
+commit 3b0f7dee71a29a9d99be23ec2488e6985e7703c2
+Date:   2026-12-05 00:34:05 -0600
+Author: mentalgarbage09
+
+Save transcript: debrief and breakdown requirements, push, Pages deploy setup
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+
+----------------------------------------
+commit 1d23d72e8dee61dbbc8c2a5633009eee3598c004
+Date:   2026-12-05 00:32:22 -0600
+Author: mentalgarbage09
+
+Add GitHub Pages deploy workflow and base path for the deploy build
+
+The workflow runs the tests, builds with VITE_BASE=/project-5/, and publishes project-5-template/dist. Locally the base stays /.
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+
+----------------------------------------
+commit ad3a5119b67894ce95128161a7c4ebface240b70
+Date:   2026-12-05 00:30:26 -0600
+Author: mentalgarbage09
+
+Save transcript: Attacks tab, Weapon Mastery, Fighting Style
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+
+----------------------------------------
+commit acf7928adebdd01478204cd850c973f1d915077b
+Date:   2026-12-02 13:42:05 -0600
+Author: mentalgarbage09
+
+big commit
+
+----------------------------------------
+commit 7e21e394463c23026529a8dcfee0a35a9adc72e8
+Date:   2026-11-30 11:55:01 -0600
+Author: mentalgarbage09
+
+ran out of tokens
+
+----------------------------------------
+commit b231adb51b3f5cbfcba84249317bdd5557bcda9e
+Date:   2026-11-30 11:42:46 -0600
+Author: mentalgarbage09
+
+subclasses
+
+----------------------------------------
+commit 57eeeb086c8b9eea2108de5bd7202c0efb887347
+Date:   2026-11-30 11:19:39 -0600
+Author: mentalgarbage09
+
+Big Commit
+
+----------------------------------------
+commit 66074b75692c7536d268a06acc179ec121597506
+Date:   2026-11-16 17:26:32 -0600
+Author: mentalgarbage09
+
+another commit
+
+----------------------------------------
+commit 5e1347ad0b4f43ec40f96da1fbde7cab7fd851e6
+Date:   2026-11-16 17:25:23 -0600
+Author: mentalgarbage09
+
+adding more levels
+
+----------------------------------------
+commit 206761d6290d12a8f343d13ff00b20aa571bf625
+Date:   2026-11-16 15:46:59 -0600
+Author: mentalgarbage09
+
+pdf export
+
+----------------------------------------
+commit fb287d52fef5d301b2bb04b326a1a1c79d3a6cd9
+Date:   2026-11-09 16:32:26 -0600
+Author: mentalgarbage09
+
+commit log
+
+----------------------------------------
+commit ce0c9f41039d72d6cb62abb285067592fdb7e558
+Date:   2026-11-09 16:24:30 -0600
+Author: mentalgarbage09
+
+adding all the classes
+
+----------------------------------------
+commit b22e4336777f3f17282729bd07949b376580c8ec
+Date:   2026-11-09 14:50:50 -0600
+Author: mentalgarbage09
+
+spell tab fixes
+
+----------------------------------------
+commit 67c353e9c56336905365ba8d4c94f3053a870f38
+Date:   2026-11-09 14:39:59 -0600
+Author: mentalgarbage09
+
+mainly adding spells
+
+----------------------------------------
+commit 301ec089e81f2cc4bf16bcec2cd014b216b99890
+Date:   2026-11-09 14:20:09 -0600
+Author: mentalgarbage09
+
+Couple more checkpoints
+
+----------------------------------------
+commit b2ea5f6a31c0a673a4e8425cfb42154e586aa8f0
+Date:   2026-11-09 12:06:54 -0600
+Author: mentalgarbage09
+
+checkpoint 4
+
+----------------------------------------
+commit 6816e3b653949a35cabab1a0eb8e94998358a27d
+Date:   2026-11-09 11:46:56 -0600
+Author: mentalgarbage09
+
+First test of abililty scores
+
+----------------------------------------
+commit b846a97b8a37f775c15a59a373a2bdb141f1ce2d
+Date:   2026-11-09 11:35:09 -0600
+Author: mentalgarbage09
+
+BIG commit
+
+----------------------------------------
+commit 4aa56b48c9f2378c8dfde9fae399ac180d1f9133
+Date:   2026-11-02 10:53:48 -0600
+Author: mentalgarbage09
+
+commit log 1
+
+----------------------------------------
+commit dc7cf425f0bd62569b02ea0a9ebf77c2052de320
+Date:   2026-11-01 16:00:01 -0600
+Author: mentalgarbage09
+
+session 1
+
+----------------------------------------
+commit dc483183232afd37aa72104a4cd7fcf5796a15aa
+Date:   2026-11-01 15:22:28 -0600
+Author: mentalgarbage09
+
+Intital commit
+
+----------------------------------------
